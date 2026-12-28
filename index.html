@@ -495,13 +495,6 @@
       const pauseBtn = document.getElementById('pauseBtn');
       const resumeBtn = document.getElementById('resumeBtn');
 
-      // --- LIMITES MÉMOIRE POUR FLUIDITÉ ---
-      const MAX_PROJECTILES = 50;
-      const MAX_POWERUPS = 15;
-      const MAX_PARTICLES = 200;
-      const MAX_RINGS = 20;
-      const MAX_FLOATING_TEXTS = 25;
-
       // --- ÉTAT DU JEU ---
       let width = 800;
       let height = 600;
@@ -517,14 +510,15 @@
       let powerupTimer = 5.5;
       let screenShake = 0;
 
-      // Identifiants de timers pour éviter tout conflit lors d'un redémarrage rapide
-      let storyBannerTimeout = null;
-      let gameOverTimeout = null;
-      let resizeTimeout = null;
-
       // Meilleurs scores sauvegardés
-      let bestTime = parseFloat(localStorage.getItem('ninjaEsquiveBestTime') || '0') || 0;
-      let bestDodged = parseInt(localStorage.getItem('ninjaEsquiveBestDodged') || '0', 10) || 0;
+      let bestTime = 0;
+      let bestDodged = 0;
+      try {
+        bestTime = parseFloat(localStorage.getItem('ninjaEsquiveBestTime') || '0') || 0;
+        bestDodged = parseInt(localStorage.getItem('ninjaEsquiveBestDodged') || '0', 10) || 0;
+      } catch (_) {
+        // Le jeu reste jouable même si le navigateur bloque localStorage.
+      }
 
       // États des bonus actifs
       const buffs = {
@@ -543,17 +537,50 @@
       // Constantes physiques du saut et double saut
       const GRAVITY = 1550;
       const JUMP_VELOCITY = -620;
-      const DOUBLE_JUMP_VELOCITY = -515;
+      const DOUBLE_JUMP_VELOCITY = -515; // 2e saut légèrement moins puissant
       const MAX_JUMPS = 2;
 
       // Éléments du décor et entités
       const stars = [];
       const clouds = [];
       const particles = [];
-      const rings = [];
+      const rings = []; // Anneaux visuels (double saut, vague de lames)
       const floatingTexts = [];
       let projectiles = [];
       let powerups = [];
+
+      // Limites strictes pour éviter une accumulation d'objets.
+      const LIMITS = {
+        particles: 200,
+        projectiles: 50,
+        powerups: 20,
+        rings: 50,
+        floatingTexts: 50
+      };
+
+      function pushLimited(array, item, max) {
+        if (array.length >= max) array.splice(0, array.length - max + 1);
+        array.push(item);
+      }
+
+      // Timers centralisés : aucun ancien timer ne doit agir sur une nouvelle partie.
+      const managedTimers = new Set();
+      let sessionId = 0;
+
+      function clearManagedTimers() {
+        for (const timerId of managedTimers) clearTimeout(timerId);
+        managedTimers.clear();
+      }
+
+      function scheduleManagedTimeout(callback, delay, expectedSession = sessionId) {
+        const timerId = setTimeout(() => {
+          managedTimers.delete(timerId);
+          if (expectedSession !== sessionId) return;
+          callback();
+        }, delay);
+        managedTimers.add(timerId);
+        return timerId;
+      }
 
       // Joueur (Ninja)
       const player = {
@@ -571,79 +598,94 @@
         glintTimer: 0
       };
 
-      // --- EFFET SONORE LÉGER ET NON BLOQUANT ---
+      // --- EFFET SONORE LÉGER (Web Audio API sans fichier externe) ---
       let audioCtx = null;
+      let lastSoundAt = 0;
+      const activeAudioNodes = new Set();
+
       function playSound(type) {
         try {
-          if (!audioCtx) {
-            const AudioContext = window.AudioContext || window.webkitAudioContext;
-            if (!AudioContext) return;
-            audioCtx = new AudioContext();
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+
+          // Évite de créer trop de voix si plusieurs événements arrivent ensemble.
+          const stamp = performance.now();
+          if (stamp - lastSoundAt < 28 || activeAudioNodes.size >= 12) return;
+          lastSoundAt = stamp;
+
+          if (!audioCtx) audioCtx = new AudioContextClass();
+          if (audioCtx.state === 'closed') {
+            audioCtx = new AudioContextClass();
           }
           if (audioCtx.state === 'suspended') {
+            // La reprise audio est asynchrone et ne bloque jamais la boucle du jeu.
             audioCtx.resume().catch(() => {});
           }
-          if (audioCtx.state !== 'running') return;
 
           const now = audioCtx.currentTime;
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
+          activeAudioNodes.add(osc);
+          osc.onended = () => {
+            activeAudioNodes.delete(osc);
+            try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+          };
 
           if (type === 'shield') {
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(340, now);
-            osc.frequency.exponentialRampToValueAtTime(560, now + 0.12);
+            osc.frequency.exponentialRampToValueAtTime(560, now + 0.14);
           } else if (type === 'slow') {
             osc.type = 'sine';
             osc.frequency.setValueAtTime(520, now);
-            osc.frequency.exponentialRampToValueAtTime(260, now + 0.14);
+            osc.frequency.exponentialRampToValueAtTime(260, now + 0.18);
           } else if (type === 'double') {
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(587.33, now);
-            osc.frequency.setValueAtTime(880, now + 0.06);
+            osc.frequency.setValueAtTime(880, now + 0.07);
           } else if (type === 'magnet') {
             osc.type = 'sine';
             osc.frequency.setValueAtTime(300, now);
-            osc.frequency.exponentialRampToValueAtTime(680, now + 0.14);
+            osc.frequency.exponentialRampToValueAtTime(680, now + 0.16);
           } else if (type === 'wave') {
             osc.type = 'sawtooth';
             osc.frequency.setValueAtTime(420, now);
-            osc.frequency.exponentialRampToValueAtTime(120, now + 0.16);
+            osc.frequency.exponentialRampToValueAtTime(120, now + 0.22);
           } else if (type === 'heal') {
             osc.type = 'sine';
             osc.frequency.setValueAtTime(440, now);
-            osc.frequency.setValueAtTime(660, now + 0.07);
+            osc.frequency.setValueAtTime(660, now + 0.08);
           } else if (type === 'jump') {
             osc.type = 'sine';
             osc.frequency.setValueAtTime(220, now);
-            osc.frequency.exponentialRampToValueAtTime(420, now + 0.09);
+            osc.frequency.exponentialRampToValueAtTime(420, now + 0.1);
           } else if (type === 'doublejump') {
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(320, now);
-            osc.frequency.exponentialRampToValueAtTime(600, now + 0.1);
+            osc.frequency.exponentialRampToValueAtTime(600, now + 0.12);
           } else if (type === 'hit') {
             osc.type = 'sawtooth';
             osc.frequency.setValueAtTime(180, now);
-            osc.frequency.exponentialRampToValueAtTime(75, now + 0.15);
+            osc.frequency.exponentialRampToValueAtTime(75, now + 0.18);
           }
 
-          gain.gain.setValueAtTime(0.06, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
 
           osc.connect(gain);
           gain.connect(audioCtx.destination);
           osc.start(now);
-          osc.stop(now + 0.17);
+          osc.stop(now + 0.23);
         } catch (_) {
-          // Ignoré si l'audio est indisponible
+          // Ignoré si l'audio est bloqué ou non supporté
         }
       }
 
       // --- REDIMENSIONNEMENT RESPONSIVE ---
-      function applyCanvasSize() {
+      function resize() {
         const rect = container.getBoundingClientRect();
-        width = Math.max(280, rect.width);
-        height = Math.max(320, rect.height);
+        width = rect.width;
+        height = rect.height;
         dpr = Math.min(window.devicePixelRatio || 1, 2);
 
         canvas.width = Math.floor(width * dpr);
@@ -661,6 +703,7 @@
         }
       }
 
+      // --- INITIALISATION DU DÉCOR ---
       function initScenery() {
         stars.length = 0;
         for (let i = 0; i < 65; i++) {
@@ -683,14 +726,6 @@
             speed: 8 + Math.random() * 14
           });
         }
-      }
-
-      function handleResize() {
-        applyCanvasSize();
-        if (resizeTimeout) clearTimeout(resizeTimeout);
-        resizeTimeout = setTimeout(() => {
-          initScenery();
-        }, 120);
       }
 
       function initPlayer() {
@@ -718,8 +753,8 @@
       }
 
       function updateJumpsHUD() {
-        const full = '●'.repeat(Math.max(0, player.jumpsLeft));
-        const empty = '○'.repeat(Math.max(0, MAX_JUMPS - player.jumpsLeft));
+        const full = '●'.repeat(player.jumpsLeft);
+        const empty = '○'.repeat(MAX_JUMPS - player.jumpsLeft);
         jumpsDisplay.textContent = `Sauts: ${full}${empty}`;
       }
 
@@ -754,10 +789,7 @@
       }
 
       function addFloatingText(text, x, y, color) {
-        if (floatingTexts.length >= MAX_FLOATING_TEXTS) {
-          floatingTexts.shift();
-        }
-        floatingTexts.push({
+        pushLimited(floatingTexts, {
           text,
           x,
           y,
@@ -765,14 +797,11 @@
           life: 1.05,
           maxLife: 1.05,
           color
-        });
+        }, LIMITS.floatingTexts);
       }
 
       function spawnRing(x, y, startR, endR, color, life = 0.35, lineWidth = 3) {
-        if (rings.length >= MAX_RINGS) {
-          rings.shift();
-        }
-        rings.push({
+        pushLimited(rings, {
           x,
           y,
           r: startR,
@@ -781,16 +810,14 @@
           life,
           maxLife: life,
           lineWidth
-        });
+        }, LIMITS.rings);
       }
 
       function spawnBurst(x, y, color, count = 16) {
-        const available = Math.max(0, MAX_PARTICLES - particles.length);
-        const actualCount = Math.min(count, available);
-        for (let i = 0; i < actualCount; i++) {
+        for (let i = 0; i < count; i++) {
           const angle = Math.random() * Math.PI * 2;
           const speed = 60 + Math.random() * 190;
-          particles.push({
+          pushLimited(particles, {
             x,
             y,
             vx: Math.cos(angle) * speed,
@@ -799,7 +826,7 @@
             maxLife: 0.7,
             size: 2 + Math.random() * 3.5,
             color: i % 3 === 0 ? '#ffffff' : color
-          });
+          }, LIMITS.particles);
         }
       }
 
@@ -816,6 +843,7 @@
           playSound('jump');
           spawnBurst(player.x, player.groundY + 24, '#98f5a0', 6);
         } else {
+          // Deuxième saut en l'air (un peu moins puissant + anneau visuel)
           player.vy = DOUBLE_JUMP_VELOCITY;
           playSound('doublejump');
           spawnRing(player.x, player.y + 18, 8, 38, '#98f5a0', 0.3, 2.5);
@@ -823,24 +851,20 @@
         }
       }
 
-      function setPausedState(paused) {
-        if (paused && gameState === 'playing') {
+      function togglePause() {
+        if (gameState === 'playing') {
+          keys.left = keys.right = false;
+          touchActive = false;
           gameState = 'paused';
           pauseScreen.classList.remove('hidden');
           pauseBtn.textContent = '▶️';
-        } else if (!paused && gameState === 'paused') {
+        } else if (gameState === 'paused') {
           gameState = 'playing';
           pauseScreen.classList.add('hidden');
           pauseBtn.textContent = '⏸️';
+          keys.left = keys.right = false;
+          touchActive = false;
           lastTime = performance.now();
-        }
-      }
-
-      function togglePause() {
-        if (gameState === 'playing') {
-          setPausedState(true);
-        } else if (gameState === 'paused') {
-          setPausedState(false);
         }
       }
 
@@ -897,20 +921,15 @@
 
       canvas.addEventListener('touchend', () => { touchActive = false; }, { passive: true });
 
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden && gameState === 'playing') {
-          setPausedState(true);
-        }
-      });
-
       pauseBtn.addEventListener('click', togglePause);
-      resumeBtn.addEventListener('click', () => setPausedState(false));
+      resumeBtn.addEventListener('click', togglePause);
 
       // --- GESTION DU JEU ---
       function startGame() {
-        if (storyBannerTimeout) clearTimeout(storyBannerTimeout);
-        if (gameOverTimeout) clearTimeout(gameOverTimeout);
-
+        clearManagedTimers();
+        sessionId++;
+        keys.left = keys.right = false;
+        touchActive = false;
         gameState = 'playing';
         survivalTime = 0;
         dodgedCount = 0;
@@ -924,7 +943,6 @@
         particles.length = 0;
         rings.length = 0;
         floatingTexts.length = 0;
-        touchActive = false;
         resetBuffs();
         updateLivesHUD();
 
@@ -937,36 +955,34 @@
         hud.classList.add('active');
 
         storyBanner.classList.add('show');
-        storyBannerTimeout = setTimeout(() => {
-          storyBanner.classList.remove('show');
+        scheduleManagedTimeout(() => {
+          if (gameState === 'playing' || gameState === 'paused') {
+            storyBanner.classList.remove('show');
+          }
         }, 3800);
 
         lastTime = performance.now();
       }
 
       function triggerGameOver() {
-        if (gameOverTimeout) clearTimeout(gameOverTimeout);
-
+        clearManagedTimers();
         gameState = 'gameover';
+        keys.left = keys.right = false;
+        touchActive = false;
         screenShake = 14;
         hud.classList.remove('active');
         pauseScreen.classList.add('hidden');
-        pauseBtn.textContent = '⏸️';
         resetBuffs();
 
         spawnBurst(player.x, player.y - 10, '#98f5a0', 28);
 
         if (survivalTime > bestTime) {
           bestTime = survivalTime;
-          try {
-            localStorage.setItem('ninjaEsquiveBestTime', bestTime.toFixed(1));
-          } catch (_) {}
+          try { localStorage.setItem('ninjaEsquiveBestTime', bestTime.toFixed(1)); } catch (_) {}
         }
         if (dodgedCount > bestDodged) {
           bestDodged = dodgedCount;
-          try {
-            localStorage.setItem('ninjaEsquiveBestDodged', String(bestDodged));
-          } catch (_) {}
+          try { localStorage.setItem('ninjaEsquiveBestDodged', String(bestDodged)); } catch (_) {}
         }
 
         finalTimeEl.textContent = `${survivalTime.toFixed(1)}s`;
@@ -974,20 +990,17 @@
         bestTimeEl.textContent = `${bestTime.toFixed(1)}s`;
         bestDodgedEl.textContent = bestDodged;
 
-        gameOverTimeout = setTimeout(() => {
-          if (gameState === 'gameover') {
-            gameOverScreen.classList.remove('hidden');
-          }
+        scheduleManagedTimeout(() => {
+          if (gameState === 'gameover') gameOverScreen.classList.remove('hidden');
         }, 320);
       }
 
       // --- GÉNÉRATION DES SHURIKENS, OBSTACLES ET BONUS ---
       function spawnProjectile() {
-        if (projectiles.length >= MAX_PROJECTILES) return;
-
+        if (projectiles.length >= LIMITS.projectiles) return;
         const isKunai = Math.random() < 0.28;
         const margin = 24;
-        const x = margin + Math.random() * Math.max(10, width - margin * 2);
+        const x = margin + Math.random() * (width - margin * 2);
 
         if (isKunai) {
           projectiles.push({
@@ -1016,14 +1029,14 @@
       }
 
       function spawnPowerup() {
-        if (powerups.length >= MAX_POWERUPS) return;
-
+        if (powerups.length >= LIMITS.powerups) return;
+        // Les 6 types de bonus
         const types = ['shield', 'slow', 'double', 'magnet', 'wave', 'heal'];
         const type = types[Math.floor(Math.random() * types.length)];
         const margin = 32;
         powerups.push({
           type,
-          x: margin + Math.random() * Math.max(10, width - margin * 2),
+          x: margin + Math.random() * (width - margin * 2),
           y: -28,
           vy: 125 + Math.random() * 35,
           radius: 16,
@@ -1055,7 +1068,7 @@
           buffs.waveTimer = 3.0;
           screenShake = 10;
           spawnRing(player.x, player.y - 12, 16, Math.max(width, height) * 0.75, '#ff6b6b', 0.45, 4);
-          spawnBurst(player.x, player.y - 12, '#ff6b6b', 22);
+          // Détruit immédiatement tous les obstacles présents à l'écran
           for (const pr of projectiles) {
             spawnBurst(pr.x, pr.y, '#ff6b6b', 8);
             dodgedCount += 1 * multiplier;
@@ -1084,8 +1097,7 @@
       function update(dt) {
         if (gameState === 'paused') return;
 
-        for (let i = 0; i < clouds.length; i++) {
-          const c = clouds[i];
+        for (const c of clouds) {
           c.x += c.speed * dt;
           if (c.x - c.w > width) c.x = -c.w;
         }
@@ -1136,6 +1148,7 @@
         timeDisplay.textContent = `${survivalTime.toFixed(1)}s`;
         dodgedDisplay.textContent = dodgedCount;
 
+        // Déplacement horizontal du ninja
         const moveSpeed = Math.min(540, width * 0.9);
         if (touchActive) {
           const diff = touchTargetX - player.x;
@@ -1151,6 +1164,7 @@
         player.x += player.vx * dt;
         player.x = Math.max(24, Math.min(width - 24, player.x));
 
+        // Physique du saut et réinitialisation du double saut au sol
         if (player.isJumping) {
           player.vy += GRAVITY * dt;
           player.y += player.vy * dt;
@@ -1172,18 +1186,19 @@
           player.glintTimer = 2.6 + Math.random() * 2;
         }
 
+        // Physique de l'écharpe
         player.scarfPoints[0].x = player.x;
         player.scarfPoints[0].y = player.y - 24;
-        const waveClock = performance.now() * 0.012;
         for (let i = 1; i < player.scarfPoints.length; i++) {
           const prev = player.scarfPoints[i - 1];
           const curr = player.scarfPoints[i];
           const windX = -player.facing * 9 - player.vx * 0.025;
-          const waveY = Math.sin(waveClock + i * 0.9) * 2.5;
+          const waveY = Math.sin(performance.now() * 0.012 + i * 0.9) * 2.5;
           curr.x += (prev.x + windX - curr.x) * Math.min(1, dt * 16);
           curr.y += (prev.y + 3 + waveY - curr.y) * Math.min(1, dt * 16);
         }
 
+        // Apparition des projectiles
         spawnTimer -= dt;
         if (spawnTimer <= 0) {
           spawnProjectile();
@@ -1192,6 +1207,7 @@
           spawnTimer = Math.max(minInterval, baseInterval / Math.pow(difficulty, 0.72));
         }
 
+        // Apparition occasionnelle des bonus
         powerupTimer -= dt;
         if (powerupTimer <= 0) {
           spawnPowerup();
@@ -1200,6 +1216,7 @@
 
         const obstacleSpeedScale = buffs.slowTimer > 0 ? 0.52 : 1.0;
 
+        // Déplacement & collision des projectiles
         for (let i = projectiles.length - 1; i >= 0; i--) {
           const pr = projectiles[i];
           pr.x += pr.vx * obstacleSpeedScale * dt;
@@ -1214,6 +1231,7 @@
           const dy = pr.y - (player.y - 12);
           const dist = Math.hypot(dx, dy);
 
+          // Pendant la vague de lames, l'aura détruit les obstacles qui approchent
           if (buffs.waveTimer > 0 && dist < 85) {
             spawnBurst(pr.x, pr.y, '#ff6b6b', 8);
             dodgedCount += 1 * multiplier;
@@ -1259,6 +1277,7 @@
           }
         }
 
+        // Déplacement & ramassage des bonus (attirés si Aimant actif)
         for (let i = powerups.length - 1; i >= 0; i--) {
           const pu = powerups[i];
           pu.bobPhase += dt * 5;
@@ -1303,8 +1322,7 @@
         ctx.fillRect(0, 0, width, height);
 
         const now = performance.now() * 0.001;
-        for (let i = 0; i < stars.length; i++) {
-          const s = stars[i];
+        for (const s of stars) {
           const twinkle = 0.55 + Math.sin(now * s.speed + s.x) * 0.45;
           ctx.fillStyle = `rgba(220, 240, 230, ${s.alpha * twinkle})`;
           ctx.beginPath();
@@ -1331,8 +1349,7 @@
         ctx.fill();
 
         ctx.fillStyle = 'rgba(26, 12, 46, 0.55)';
-        for (let i = 0; i < clouds.length; i++) {
-          const c = clouds[i];
+        for (const c of clouds) {
           ctx.beginPath();
           ctx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
           ctx.ellipse(c.x + c.w * 0.25, c.y - c.h * 0.2, c.w * 0.35, c.h * 0.45, 0, 0, Math.PI * 2);
@@ -1370,6 +1387,7 @@
         const x = player.x;
         const y = player.y;
 
+        // Ombre portée au sol
         const heightAboveGround = Math.max(0, player.groundY - y);
         const shadowScale = Math.max(0.4, 1 - heightAboveGround / 260);
         ctx.save();
@@ -1379,12 +1397,14 @@
         ctx.fill();
         ctx.restore();
 
+        // Clignotement pendant l'invulnérabilité
         if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 12) % 2 === 0) {
           return;
         }
 
         ctx.save();
 
+        // Aura violette si Aimant actif
         if (buffs.magnetTimer > 0) {
           ctx.save();
           ctx.strokeStyle = 'rgba(224, 102, 255, 0.55)';
@@ -1396,6 +1416,7 @@
           ctx.restore();
         }
 
+        // Aura rouge si Vague de lames active
         if (buffs.waveTimer > 0) {
           ctx.save();
           ctx.strokeStyle = '#ff6b6b';
@@ -1410,6 +1431,7 @@
           ctx.restore();
         }
 
+        // Bulle de bouclier vert
         if (buffs.shield) {
           ctx.save();
           ctx.strokeStyle = '#98f5a0';
@@ -1424,6 +1446,7 @@
           ctx.restore();
         }
 
+        // Écharpe flottante
         const scarfColor = buffs.doubleTimer > 0 ? '#ffd166' : '#98f5a0';
         if (player.scarfPoints.length > 1) {
           ctx.strokeStyle = scarfColor;
@@ -1441,6 +1464,7 @@
           ctx.shadowBlur = 0;
         }
 
+        // Katana dans le dos + éclat de lame
         ctx.save();
         ctx.translate(x, y - 10);
         ctx.rotate(player.facing * -0.55);
@@ -1465,6 +1489,7 @@
         }
         ctx.restore();
 
+        // Corps du ninja
         ctx.translate(x, y);
         ctx.rotate(Math.max(-0.18, Math.min(0.18, player.vx * 0.00045)));
 
@@ -1505,8 +1530,7 @@
 
       function drawProjectiles() {
         const isSlowed = buffs.slowTimer > 0;
-        for (let i = 0; i < projectiles.length; i++) {
-          const pr = projectiles[i];
+        for (const pr of projectiles) {
           ctx.save();
           ctx.translate(pr.x, pr.y);
 
@@ -1527,10 +1551,10 @@
             const spikes = 4;
             const outerR = pr.radius;
             const innerR = pr.radius * 0.32;
-            for (let s = 0; s < spikes * 2; s++) {
-              const r = s % 2 === 0 ? outerR : innerR;
-              const a = (s * Math.PI) / spikes;
-              if (s === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+            for (let i = 0; i < spikes * 2; i++) {
+              const r = i % 2 === 0 ? outerR : innerR;
+              const a = (i * Math.PI) / spikes;
+              if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
               else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
             }
             ctx.closePath();
@@ -1566,8 +1590,7 @@
       }
 
       function drawPowerups() {
-        for (let i = 0; i < powerups.length; i++) {
-          const pu = powerups[i];
+        for (const pu of powerups) {
           const x = pu.x + (buffs.magnetTimer > 0 ? 0 : Math.sin(pu.bobPhase) * 6);
           const y = pu.y;
 
@@ -1575,6 +1598,7 @@
           ctx.translate(x, y);
 
           if (pu.type === 'shield') {
+            // Bouclier vert
             ctx.fillStyle = 'rgba(152, 245, 160, 0.18)';
             ctx.strokeStyle = '#98f5a0';
             ctx.shadowColor = '#98f5a0';
@@ -1591,6 +1615,7 @@
             ctx.fill();
             ctx.stroke();
           } else if (pu.type === 'slow') {
+            // Sablier bleu
             ctx.fillStyle = 'rgba(92, 225, 230, 0.18)';
             ctx.strokeStyle = '#5ce1e6';
             ctx.shadowColor = '#5ce1e6';
@@ -1607,6 +1632,7 @@
             ctx.fill();
             ctx.stroke();
           } else if (pu.type === 'double') {
+            // Étoile dorée
             ctx.fillStyle = 'rgba(255, 209, 102, 0.25)';
             ctx.strokeStyle = '#ffd166';
             ctx.shadowColor = '#ffd166';
@@ -1614,16 +1640,17 @@
             ctx.lineWidth = 2;
             ctx.beginPath();
             const points = 5;
-            for (let p = 0; p < points * 2; p++) {
-              const r = p % 2 === 0 ? 15 : 6.5;
-              const a = (p * Math.PI) / points - Math.PI / 2;
-              if (p === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+            for (let i = 0; i < points * 2; i++) {
+              const r = i % 2 === 0 ? 15 : 6.5;
+              const a = (i * Math.PI) / points - Math.PI / 2;
+              if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
               else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
             }
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
           } else if (pu.type === 'magnet') {
+            // Aimant violet en forme de U
             ctx.strokeStyle = '#e066ff';
             ctx.shadowColor = '#e066ff';
             ctx.shadowBlur = 12;
@@ -1639,6 +1666,7 @@
             ctx.fillRect(-12.5, -13, 5, 4);
             ctx.fillRect(7.5, -13, 5, 4);
           } else if (pu.type === 'wave') {
+            // Vague de lames rouge (losange énergétique)
             ctx.fillStyle = 'rgba(255, 107, 107, 0.25)';
             ctx.strokeStyle = '#ff6b6b';
             ctx.shadowColor = '#ff6b6b';
@@ -1652,6 +1680,7 @@
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
+            // Lames croisées au centre
             ctx.beginPath();
             ctx.moveTo(-6, -6);
             ctx.lineTo(6, 6);
@@ -1659,6 +1688,7 @@
             ctx.lineTo(-6, 6);
             ctx.stroke();
           } else if (pu.type === 'heal') {
+            // Soin rose/rouge (cœur / croix)
             ctx.fillStyle = 'rgba(255, 117, 143, 0.25)';
             ctx.strokeStyle = '#ff758f';
             ctx.shadowColor = '#ff758f';
@@ -1678,8 +1708,7 @@
       }
 
       function drawParticlesAndTexts() {
-        for (let i = 0; i < rings.length; i++) {
-          const rg = rings[i];
+        for (const rg of rings) {
           ctx.save();
           ctx.globalAlpha = Math.max(0, rg.life / rg.maxLife);
           ctx.strokeStyle = rg.color;
@@ -1690,8 +1719,7 @@
           ctx.restore();
         }
 
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
+        for (const p of particles) {
           ctx.save();
           ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
           ctx.fillStyle = p.color;
@@ -1701,8 +1729,7 @@
           ctx.restore();
         }
 
-        for (let i = 0; i < floatingTexts.length; i++) {
-          const ft = floatingTexts[i];
+        for (const ft of floatingTexts) {
           ctx.save();
           ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
           ctx.font = 'bold 14px system-ui, sans-serif';
@@ -1734,35 +1761,83 @@
         ctx.restore();
       }
 
-      // --- BOUCLE PRINCIPALE PROTÉGÉE ---
-      function loop(now) {
-        requestAnimationFrame(loop);
+      // --- BOUCLE PRINCIPALE ---
+      let animationFrameId = 0;
+      let loopRunning = true;
+      let lastLoopErrorAt = 0;
 
-        const rawDt = (now - lastTime) / 1000;
+      function loop(now) {
+        if (!loopRunning) return;
+
+        // Après un onglet inactif ou une longue pause du navigateur, on évite
+        // un grand saut de simulation qui pourrait provoquer des collisions en chaîne.
+        const elapsed = lastTime ? (now - lastTime) / 1000 : 0;
+        const dt = Math.max(0, Math.min(0.05, Number.isFinite(elapsed) ? elapsed : 0));
         lastTime = now;
-        const dt = rawDt > 0 && rawDt < 0.05 ? rawDt : 0.016;
 
         try {
           update(dt);
-        } catch (err) {
-          console.error('Erreur update:', err);
+        } catch (error) {
+          const stamp = performance.now();
+          if (stamp - lastLoopErrorAt > 2000) {
+            console.error('Erreur récupérée dans update():', error);
+            lastLoopErrorAt = stamp;
+          }
         }
 
         try {
           render();
-        } catch (err) {
-          console.error('Erreur render:', err);
+        } catch (error) {
+          const stamp = performance.now();
+          if (stamp - lastLoopErrorAt > 2000) {
+            console.error('Erreur récupérée dans render():', error);
+            lastLoopErrorAt = stamp;
+          }
+        } finally {
+          // La boucle est toujours reprogrammée, même si update() ou render() échoue.
+          if (loopRunning) animationFrameId = requestAnimationFrame(loop);
         }
       }
 
       // --- DÉMARRAGE ---
-      window.addEventListener('resize', handleResize);
+      window.addEventListener('resize', () => {
+        try {
+          resize();
+          initScenery();
+        } catch (error) {
+          console.error('Erreur de redimensionnement:', error);
+        }
+      });
 
-      applyCanvasSize();
+      // Nettoie les entrées maintenues si la fenêtre perd le focus.
+      window.addEventListener('blur', () => {
+        keys.left = keys.right = false;
+        touchActive = false;
+      });
+
+      // Reprise propre après retour dans l'onglet : le jeu se met en pause
+      // automatiquement quand l'onglet est masqué.
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (gameState === 'playing') togglePause();
+        } else {
+          lastTime = performance.now();
+          keys.left = keys.right = false;
+          touchActive = false;
+        }
+      });
+
+      window.addEventListener('pagehide', () => {
+        loopRunning = false;
+        if (animationFrameId) cancelAnimationFrame(animationFrameId);
+        clearManagedTimers();
+      });
+
+      resize();
       initScenery();
       initPlayer();
       lastTime = performance.now();
-      requestAnimationFrame(loop);
+      animationFrameId = requestAnimationFrame(loop);
     })();
   </script>
 </body>
