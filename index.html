@@ -56,8 +56,8 @@
     #hud {
       position: absolute;
       top: 16px;
-      left: 20px;
-      right: 20px;
+      left: 16px;
+      right: 16px;
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
@@ -71,9 +71,20 @@
       opacity: 1;
     }
 
-    .hud-left {
+    .hud-left,
+    .hud-right {
       display: flex;
       flex-direction: column;
+      gap: 8px;
+    }
+
+    .hud-right {
+      align-items: flex-end;
+    }
+
+    .hud-right-row {
+      display: flex;
+      align-items: flex-start;
       gap: 8px;
     }
 
@@ -99,6 +110,45 @@
       color: var(--accent);
       text-shadow: 0 0 10px var(--accent-glow);
       font-variant-numeric: tabular-nums;
+    }
+
+    /* Vies (cœurs) */
+    #livesDisplay {
+      font-size: 18px;
+      letter-spacing: 3px;
+      line-height: 1.2;
+      background: rgba(10, 4, 18, 0.65);
+      border: 1px solid rgba(152, 245, 160, 0.28);
+      padding: 5px 11px;
+      border-radius: 10px;
+      width: fit-content;
+    }
+
+    /* Bouton Pause */
+    #pauseBtn {
+      pointer-events: auto;
+      background: rgba(10, 4, 18, 0.72);
+      color: var(--accent);
+      border: 1px solid rgba(152, 245, 160, 0.45);
+      border-radius: 10px;
+      width: 44px;
+      height: 44px;
+      font-size: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    #pauseBtn:hover {
+      background: rgba(152, 245, 160, 0.18);
+      transform: scale(1.06);
+    }
+
+    #pauseBtn:active {
+      transform: scale(0.95);
     }
 
     /* Badges des bonus actifs */
@@ -150,7 +200,7 @@
       transform: translate(-50%, 0);
     }
 
-    /* Écrans superposés (Accueil & Game Over) */
+    /* Écrans superposés (Accueil, Pause & Game Over) */
     .overlay {
       position: absolute;
       inset: 0;
@@ -162,7 +212,7 @@
       background: radial-gradient(circle at center, rgba(26, 11, 46, 0.55) 0%, rgba(5, 2, 8, 0.88) 100%);
       backdrop-filter: blur(5px);
       z-index: 10;
-      transition: opacity 0.35s ease, visibility 0.35s ease;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
     }
 
     .overlay.hidden {
@@ -258,7 +308,6 @@
     }
 
     .result-item.best {
-      grid-column: span 2;
       border-color: rgba(152, 245, 160, 0.55);
       background: rgba(152, 245, 160, 0.08);
     }
@@ -272,7 +321,7 @@
     }
 
     .result-val {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 700;
       color: var(--accent);
     }
@@ -280,6 +329,7 @@
     @media (max-width: 480px) {
       .card { padding: 28px 20px; }
       .stat-value { font-size: 18px; }
+      .stat-box { padding: 6px 10px; }
     }
   </style>
 </head>
@@ -294,6 +344,7 @@
           <div class="stat-label">Survie</div>
           <div class="stat-value" id="timeDisplay">0.0s</div>
         </div>
+        <div id="livesDisplay" aria-label="Vies restantes">❤️❤️❤️</div>
         <div id="active-buffs">
           <div id="badge-shield" class="buff-badge" style="color: #98f5a0; border-color: rgba(152, 245, 160, 0.55);">
             <span>◈</span><span>Bouclier actif</span>
@@ -306,9 +357,15 @@
           </div>
         </div>
       </div>
-      <div class="stat-box" style="text-align: right;">
-        <div class="stat-label">Esquives</div>
-        <div class="stat-value" id="dodgedDisplay">0</div>
+
+      <div class="hud-right">
+        <div class="hud-right-row">
+          <div class="stat-box" style="text-align: right;">
+            <div class="stat-label">Esquives</div>
+            <div class="stat-value" id="dodgedDisplay">0</div>
+          </div>
+          <button id="pauseBtn" title="Pause (P)" aria-label="Mettre en pause">⏸️</button>
+        </div>
       </div>
     </div>
 
@@ -325,11 +382,20 @@
           Traverse le village endormi sous la lune. Les ennemis tapis dans l'ombre lancent une pluie de shurikens sans relâche.
         </p>
         <div class="instructions">
-          <strong>PC :</strong> Flèches <strong>← / →</strong> (ou A / D) pour esquiver.<br />
-          <strong>Mobile :</strong> Glisse ton doigt à gauche ou à droite.<br />
-          <strong>Bonus :</strong> Bouclier vert, sablier bleu (ralenti), étoile dorée (score x2).
+          <strong>PC :</strong> Flèches <strong>← / →</strong> (ou A/D) pour bouger, <strong>↑ / Espace</strong> pour sauter, <strong>P</strong> pour pause.<br />
+          <strong>Mobile :</strong> Glisse pour bouger, <strong>touche l'écran</strong> pour sauter.<br />
+          <strong>Vies & Bonus :</strong> Tu as 3 vies. Attrape bouclier vert, sablier bleu (ralenti) et étoile dorée (x2).
         </div>
         <button id="startBtn" class="btn">Jouer</button>
+      </div>
+    </div>
+
+    <!-- Écran Pause -->
+    <div id="pauseScreen" class="overlay hidden">
+      <div class="card">
+        <h1 style="font-size: 32px;">En <span>Pause</span></h1>
+        <p class="subtitle">Le temps s'est arrêté dans l'ombre du village...</p>
+        <button id="resumeBtn" class="btn">▶️ Reprendre</button>
       </div>
     </div>
 
@@ -337,7 +403,7 @@
     <div id="gameOverScreen" class="overlay hidden">
       <div class="card">
         <h1 style="font-size: 32px;">Game <span>Over</span></h1>
-        <p class="subtitle" style="margin-bottom: 6px;">Une lame a fini par te trouver dans l'obscurité...</p>
+        <p class="subtitle" style="margin-bottom: 6px;">Tes 3 vies se sont écoulées dans l'obscurité...</p>
         <div class="results-grid">
           <div class="result-item">
             <div class="result-label">Temps de survie</div>
@@ -348,8 +414,12 @@
             <div class="result-val" id="finalDodged">0</div>
           </div>
           <div class="result-item best">
-            <div class="result-label">Meilleur Record (Survie)</div>
+            <div class="result-label">Record Survie</div>
             <div class="result-val" id="bestTime">0.0s</div>
+          </div>
+          <div class="result-item best">
+            <div class="result-label">Record Esquives</div>
+            <div class="result-val" id="bestDodged">0</div>
           </div>
         </div>
         <button id="restartBtn" class="btn">Rejouer</button>
@@ -365,15 +435,19 @@
       const container = document.getElementById('game-container');
 
       const startScreen = document.getElementById('startScreen');
+      const pauseScreen = document.getElementById('pauseScreen');
       const gameOverScreen = document.getElementById('gameOverScreen');
       const hud = document.getElementById('hud');
       const storyBanner = document.getElementById('story-banner');
 
       const timeDisplay = document.getElementById('timeDisplay');
       const dodgedDisplay = document.getElementById('dodgedDisplay');
+      const livesDisplay = document.getElementById('livesDisplay');
+
       const finalTimeEl = document.getElementById('finalTime');
       const finalDodgedEl = document.getElementById('finalDodged');
       const bestTimeEl = document.getElementById('bestTime');
+      const bestDodgedEl = document.getElementById('bestDodged');
 
       const badgeShield = document.getElementById('badge-shield');
       const badgeSlow = document.getElementById('badge-slow');
@@ -383,21 +457,27 @@
 
       const startBtn = document.getElementById('startBtn');
       const restartBtn = document.getElementById('restartBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const resumeBtn = document.getElementById('resumeBtn');
 
       // --- ÉTAT DU JEU ---
       let width = 800;
       let height = 600;
       let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      let gameState = 'menu'; // 'menu', 'playing', 'gameover'
+      let gameState = 'menu'; // 'menu', 'playing', 'paused', 'gameover'
       let lastTime = 0;
       let survivalTime = 0;
       let dodgedCount = 0;
+      let lives = 3;
       let difficulty = 1;
       let spawnTimer = 0;
       let powerupTimer = 6.5;
       let screenShake = 0;
+
+      // Meilleurs scores sauvegardés
       let bestTime = parseFloat(localStorage.getItem('ninjaEsquiveBestTime') || '0');
+      let bestDodged = parseInt(localStorage.getItem('ninjaEsquiveBestDodged') || '0', 10);
 
       // États des bonus actifs
       const buffs = {
@@ -411,6 +491,10 @@
       let touchActive = false;
       let touchTargetX = 0;
 
+      // Constantes physiques du saut
+      const GRAVITY = 1550;
+      const JUMP_VELOCITY = -620;
+
       // Éléments du décor et entités
       const stars = [];
       const clouds = [];
@@ -423,7 +507,11 @@
       const player = {
         x: 0,
         y: 0,
+        groundY: 0,
         vx: 0,
+        vy: 0,
+        isJumping: false,
+        invulnTimer: 0,
         radius: 18,
         facing: 1,
         scarfPoints: [],
@@ -432,7 +520,7 @@
 
       // --- EFFET SONORE LÉGER (Web Audio API sans fichier externe) ---
       let audioCtx = null;
-      function playPickupSound(type) {
+      function playSound(type) {
         try {
           if (!audioCtx) {
             const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -455,10 +543,18 @@
             osc.type = 'sine';
             osc.frequency.setValueAtTime(520, now);
             osc.frequency.exponentialRampToValueAtTime(260, now + 0.18);
-          } else {
+          } else if (type === 'double') {
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(587.33, now);
             osc.frequency.setValueAtTime(880, now + 0.07);
+          } else if (type === 'jump') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(420, now + 0.1);
+          } else if (type === 'hit') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(180, now);
+            osc.frequency.exponentialRampToValueAtTime(75, now + 0.18);
           }
 
           gain.gain.setValueAtTime(0.08, now);
@@ -484,7 +580,12 @@
         canvas.height = Math.floor(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        player.y = height - 78;
+        player.groundY = height - 78;
+        if (!player.isJumping) {
+          player.y = player.groundY;
+        } else {
+          player.y = Math.min(player.y, player.groundY);
+        }
         if (player.x === 0 || player.x > width - 25) {
           player.x = width / 2;
         }
@@ -516,15 +617,25 @@
       }
 
       function initPlayer() {
+        player.groundY = height - 78;
         player.x = width / 2;
-        player.y = height - 78;
+        player.y = player.groundY;
         player.vx = 0;
+        player.vy = 0;
+        player.isJumping = false;
+        player.invulnTimer = 0;
         player.facing = 1;
         player.glintTimer = 2;
         player.scarfPoints = [];
         for (let i = 0; i < 6; i++) {
           player.scarfPoints.push({ x: player.x, y: player.y - 12 });
         }
+      }
+
+      function updateLivesHUD() {
+        const full = '❤️'.repeat(Math.max(0, lives));
+        const empty = '🖤'.repeat(Math.max(0, 3 - lives));
+        livesDisplay.textContent = full + empty;
       }
 
       function resetBuffs() {
@@ -576,6 +687,27 @@
         }
       }
 
+      function triggerJump() {
+        if (gameState !== 'playing' || player.isJumping) return;
+        player.isJumping = true;
+        player.vy = JUMP_VELOCITY;
+        playSound('jump');
+        spawnBurst(player.x, player.groundY + 24, '#98f5a0', 6);
+      }
+
+      function togglePause() {
+        if (gameState === 'playing') {
+          gameState = 'paused';
+          pauseScreen.classList.remove('hidden');
+          pauseBtn.textContent = '▶️';
+        } else if (gameState === 'paused') {
+          gameState = 'playing';
+          pauseScreen.classList.add('hidden');
+          pauseBtn.textContent = '⏸️';
+          lastTime = performance.now();
+        }
+      }
+
       // --- CONTRÔLES ---
       window.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'q' || e.key === 'Q') {
@@ -583,6 +715,17 @@
         }
         if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
           keys.right = true;
+        }
+        if (e.key === 'ArrowUp' || e.key === ' ' || e.code === 'Space') {
+          if (gameState === 'playing') {
+            e.preventDefault();
+            triggerJump();
+          }
+        }
+        if (e.key === 'p' || e.key === 'P') {
+          if (gameState === 'playing' || gameState === 'paused') {
+            togglePause();
+          }
         }
       });
 
@@ -595,7 +738,18 @@
         }
       });
 
-      function handleTouch(e) {
+      canvas.addEventListener('touchstart', (e) => {
+        if (gameState !== 'playing') return;
+        const rect = canvas.getBoundingClientRect();
+        const touch = e.touches[0];
+        if (touch) {
+          touchActive = true;
+          touchTargetX = touch.clientX - rect.left;
+          triggerJump();
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
         if (gameState !== 'playing') return;
         const rect = canvas.getBoundingClientRect();
         const touch = e.touches[0];
@@ -603,17 +757,19 @@
           touchActive = true;
           touchTargetX = touch.clientX - rect.left;
         }
-      }
+      }, { passive: true });
 
-      canvas.addEventListener('touchstart', handleTouch, { passive: true });
-      canvas.addEventListener('touchmove', handleTouch, { passive: true });
       canvas.addEventListener('touchend', () => { touchActive = false; }, { passive: true });
+
+      pauseBtn.addEventListener('click', togglePause);
+      resumeBtn.addEventListener('click', togglePause);
 
       // --- GESTION DU JEU ---
       function startGame() {
         gameState = 'playing';
         survivalTime = 0;
         dodgedCount = 0;
+        lives = 3;
         difficulty = 1;
         spawnTimer = 0.5;
         powerupTimer = 5.5 + Math.random() * 3;
@@ -623,11 +779,14 @@
         particles.length = 0;
         floatingTexts.length = 0;
         resetBuffs();
+        updateLivesHUD();
 
         initPlayer();
 
         startScreen.classList.add('hidden');
+        pauseScreen.classList.add('hidden');
         gameOverScreen.classList.add('hidden');
+        pauseBtn.textContent = '⏸️';
         hud.classList.add('active');
 
         storyBanner.classList.add('show');
@@ -642,6 +801,7 @@
         gameState = 'gameover';
         screenShake = 14;
         hud.classList.remove('active');
+        pauseScreen.classList.add('hidden');
         resetBuffs();
 
         spawnBurst(player.x, player.y - 10, '#98f5a0', 28);
@@ -650,10 +810,15 @@
           bestTime = survivalTime;
           localStorage.setItem('ninjaEsquiveBestTime', bestTime.toFixed(1));
         }
+        if (dodgedCount > bestDodged) {
+          bestDodged = dodgedCount;
+          localStorage.setItem('ninjaEsquiveBestDodged', String(bestDodged));
+        }
 
         finalTimeEl.textContent = `${survivalTime.toFixed(1)}s`;
         finalDodgedEl.textContent = dodgedCount;
         bestTimeEl.textContent = `${bestTime.toFixed(1)}s`;
+        bestDodgedEl.textContent = bestDodged;
 
         setTimeout(() => {
           gameOverScreen.classList.remove('hidden');
@@ -707,7 +872,7 @@
       }
 
       function applyPowerup(type) {
-        playPickupSound(type);
+        playSound(type);
 
         if (type === 'shield') {
           buffs.shield = true;
@@ -731,6 +896,9 @@
 
       // --- MISE À JOUR LOGIQUE ---
       function update(dt) {
+        // Si en pause, on fige toute la logique (temps, obstacles, animations)
+        if (gameState === 'paused') return;
+
         for (const c of clouds) {
           c.x += c.speed * dt;
           if (c.x - c.w > width) c.x = -c.w;
@@ -757,6 +925,11 @@
 
         if (gameState !== 'playing') return;
 
+        // Invulnérabilité après un coup
+        if (player.invulnTimer > 0) {
+          player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+        }
+
         // Mise à jour des durées des bonus
         const multiplier = buffs.doubleTimer > 0 ? 2 : 1;
         if (buffs.slowTimer > 0) {
@@ -767,14 +940,14 @@
         }
         updateBuffHUD();
 
-        // Score de survie (doublé si bonus étoile dorée actif)
+        // Score de survie
         survivalTime += dt * multiplier;
         difficulty = 1 + survivalTime * 0.085;
 
         timeDisplay.textContent = `${survivalTime.toFixed(1)}s`;
         dodgedDisplay.textContent = dodgedCount;
 
-        // Déplacement du ninja
+        // Déplacement horizontal du ninja
         const moveSpeed = Math.min(540, width * 0.9);
         if (touchActive) {
           const diff = touchTargetX - player.x;
@@ -789,6 +962,17 @@
 
         player.x += player.vx * dt;
         player.x = Math.max(24, Math.min(width - 24, player.x));
+
+        // Physique du saut (gravité simple)
+        if (player.isJumping) {
+          player.vy += GRAVITY * dt;
+          player.y += player.vy * dt;
+          if (player.y >= player.groundY) {
+            player.y = player.groundY;
+            player.vy = 0;
+            player.isJumping = false;
+          }
+        }
 
         if (Math.abs(player.vx) > 25) {
           player.facing = player.vx > 0 ? 1 : -1;
@@ -820,14 +1004,13 @@
           spawnTimer = Math.max(minInterval, baseInterval / Math.pow(difficulty, 0.72));
         }
 
-        // Apparition occasionnelle des bonus (moins fréquente que les obstacles)
+        // Apparition occasionnelle des bonus
         powerupTimer -= dt;
         if (powerupTimer <= 0) {
           spawnPowerup();
           powerupTimer = 7.5 + Math.random() * 5.5;
         }
 
-        // Facteur de ralentissement si le bonus sablier est actif
         const obstacleSpeedScale = buffs.slowTimer > 0 ? 0.52 : 1.0;
 
         // Déplacement & collision des projectiles
@@ -847,7 +1030,7 @@
 
           if (dist < pr.radius + player.radius - 4) {
             if (buffs.shield) {
-              // Le bouclier absorbe l'obstacle
+              // Le bouclier protège en priorité
               buffs.shield = false;
               updateBuffHUD();
               screenShake = 7;
@@ -856,8 +1039,28 @@
               projectiles.splice(i, 1);
               continue;
             }
-            triggerGameOver();
-            return;
+
+            if (player.invulnTimer > 0) {
+              // Invulnérable pendant le clignotement
+              continue;
+            }
+
+            // Perte d'une vie
+            lives--;
+            updateLivesHUD();
+            projectiles.splice(i, 1);
+            playSound('hit');
+
+            if (lives <= 0) {
+              triggerGameOver();
+              return;
+            } else {
+              player.invulnTimer = 2.0; // 2 secondes d'invulnérabilité
+              screenShake = 10;
+              spawnBurst(player.x, player.y - 12, '#ff6b6b', 16);
+              addFloatingText('-1 VIE !', player.x, player.y - 48, '#ff6b6b');
+              continue;
+            }
           }
 
           if (pr.y - pr.radius > height + 20) {
@@ -962,13 +1165,22 @@
         const x = player.x;
         const y = player.y;
 
+        // Ombre portée au sol (rétrécit légèrement pendant le saut)
+        const heightAboveGround = Math.max(0, player.groundY - y);
+        const shadowScale = Math.max(0.4, 1 - heightAboveGround / 260);
         ctx.save();
-
-        // Ombre portée au sol
         ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
         ctx.beginPath();
-        ctx.ellipse(x, height - 44, 22, 6, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, height - 44, 22 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+
+        // Clignotement pendant les 2 secondes d'invulnérabilité
+        if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 12) % 2 === 0) {
+          return;
+        }
+
+        ctx.save();
 
         // Bulle de bouclier vert autour du ninja
         if (buffs.shield) {
@@ -985,7 +1197,7 @@
           ctx.restore();
         }
 
-        // Écharpe flottante (dorée si score x2 actif, sinon vert menthe)
+        // Écharpe flottante
         const scarfColor = buffs.doubleTimer > 0 ? '#ffd166' : '#98f5a0';
         if (player.scarfPoints.length > 1) {
           ctx.strokeStyle = scarfColor;
@@ -1137,7 +1349,6 @@
           ctx.translate(x, y);
 
           if (pu.type === 'shield') {
-            // Bouclier vert
             ctx.fillStyle = 'rgba(152, 245, 160, 0.18)';
             ctx.strokeStyle = '#98f5a0';
             ctx.shadowColor = '#98f5a0';
@@ -1155,7 +1366,6 @@
             ctx.fill();
             ctx.stroke();
           } else if (pu.type === 'slow') {
-            // Sablier bleu
             ctx.fillStyle = 'rgba(92, 225, 230, 0.18)';
             ctx.strokeStyle = '#5ce1e6';
             ctx.shadowColor = '#5ce1e6';
@@ -1173,7 +1383,6 @@
             ctx.fill();
             ctx.stroke();
           } else {
-            // Étoile dorée
             ctx.fillStyle = 'rgba(255, 209, 102, 0.25)';
             ctx.strokeStyle = '#ffd166';
             ctx.shadowColor = '#ffd166';
