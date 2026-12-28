@@ -71,6 +71,12 @@
       opacity: 1;
     }
 
+    .hud-left {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     .stat-box {
       background: rgba(10, 4, 18, 0.65);
       border: 1px solid rgba(152, 245, 160, 0.28);
@@ -93,6 +99,31 @@
       color: var(--accent);
       text-shadow: 0 0 10px var(--accent-glow);
       font-variant-numeric: tabular-nums;
+    }
+
+    /* Badges des bonus actifs */
+    #active-buffs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .buff-badge {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(10, 4, 18, 0.78);
+      border: 1px solid rgba(152, 245, 160, 0.35);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .buff-badge.visible {
+      display: inline-flex;
     }
 
     /* Bannière de scénario au début de la partie */
@@ -258,9 +289,22 @@
 
     <!-- HUD en temps réel -->
     <div id="hud">
-      <div class="stat-box">
-        <div class="stat-label">Survie</div>
-        <div class="stat-value" id="timeDisplay">0.0s</div>
+      <div class="hud-left">
+        <div class="stat-box">
+          <div class="stat-label">Survie</div>
+          <div class="stat-value" id="timeDisplay">0.0s</div>
+        </div>
+        <div id="active-buffs">
+          <div id="badge-shield" class="buff-badge" style="color: #98f5a0; border-color: rgba(152, 245, 160, 0.55);">
+            <span>◈</span><span>Bouclier actif</span>
+          </div>
+          <div id="badge-slow" class="buff-badge" style="color: #5ce1e6; border-color: rgba(92, 225, 230, 0.55);">
+            <span>⌛</span><span id="slowTimerText">5.0s</span>
+          </div>
+          <div id="badge-double" class="buff-badge" style="color: #ffd166; border-color: rgba(255, 209, 102, 0.55);">
+            <span>★</span><span id="doubleTimerText">6.0s</span>
+          </div>
+        </div>
       </div>
       <div class="stat-box" style="text-align: right;">
         <div class="stat-label">Esquives</div>
@@ -283,7 +327,7 @@
         <div class="instructions">
           <strong>PC :</strong> Flèches <strong>← / →</strong> (ou A / D) pour esquiver.<br />
           <strong>Mobile :</strong> Glisse ton doigt à gauche ou à droite.<br />
-          <strong>Objectif :</strong> Survis le plus longtemps possible !
+          <strong>Bonus :</strong> Bouclier vert, sablier bleu (ralenti), étoile dorée (score x2).
         </div>
         <button id="startBtn" class="btn">Jouer</button>
       </div>
@@ -331,6 +375,12 @@
       const finalDodgedEl = document.getElementById('finalDodged');
       const bestTimeEl = document.getElementById('bestTime');
 
+      const badgeShield = document.getElementById('badge-shield');
+      const badgeSlow = document.getElementById('badge-slow');
+      const badgeDouble = document.getElementById('badge-double');
+      const slowTimerText = document.getElementById('slowTimerText');
+      const doubleTimerText = document.getElementById('doubleTimerText');
+
       const startBtn = document.getElementById('startBtn');
       const restartBtn = document.getElementById('restartBtn');
 
@@ -345,30 +395,83 @@
       let dodgedCount = 0;
       let difficulty = 1;
       let spawnTimer = 0;
+      let powerupTimer = 6.5;
       let screenShake = 0;
       let bestTime = parseFloat(localStorage.getItem('ninjaEsquiveBestTime') || '0');
+
+      // États des bonus actifs
+      const buffs = {
+        shield: false,
+        slowTimer: 0,
+        doubleTimer: 0
+      };
 
       // Contrôles clavier et tactile
       const keys = { left: false, right: false };
       let touchActive = false;
       let touchTargetX = 0;
 
-      // Éléments du décor
+      // Éléments du décor et entités
       const stars = [];
       const clouds = [];
       const particles = [];
+      const floatingTexts = [];
       let projectiles = [];
+      let powerups = [];
 
       // Joueur (Ninja)
       const player = {
         x: 0,
         y: 0,
         vx: 0,
-        radius: 18, // Zone de collision légèrement plus petite que le visuel pour un jeu juste
+        radius: 18,
         facing: 1,
         scarfPoints: [],
         glintTimer: 0
       };
+
+      // --- EFFET SONORE LÉGER (Web Audio API sans fichier externe) ---
+      let audioCtx = null;
+      function playPickupSound(type) {
+        try {
+          if (!audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            audioCtx = new AudioContext();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          if (type === 'shield') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(340, now);
+            osc.frequency.exponentialRampToValueAtTime(560, now + 0.14);
+          } else if (type === 'slow') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(260, now + 0.18);
+          } else {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(587.33, now);
+            osc.frequency.setValueAtTime(880, now + 0.07);
+          }
+
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } catch (_) {
+          // Ignoré si l'audio est bloqué ou non supporté
+        }
+      }
 
       // --- REDIMENSIONNEMENT RESPONSIVE ---
       function resize() {
@@ -424,6 +527,55 @@
         }
       }
 
+      function resetBuffs() {
+        buffs.shield = false;
+        buffs.slowTimer = 0;
+        buffs.doubleTimer = 0;
+        updateBuffHUD();
+      }
+
+      function updateBuffHUD() {
+        badgeShield.classList.toggle('visible', buffs.shield);
+        badgeSlow.classList.toggle('visible', buffs.slowTimer > 0);
+        badgeDouble.classList.toggle('visible', buffs.doubleTimer > 0);
+
+        if (buffs.slowTimer > 0) {
+          slowTimerText.textContent = `Ralenti ${buffs.slowTimer.toFixed(1)}s`;
+        }
+        if (buffs.doubleTimer > 0) {
+          doubleTimerText.textContent = `Score x2 ${buffs.doubleTimer.toFixed(1)}s`;
+        }
+      }
+
+      function addFloatingText(text, x, y, color) {
+        floatingTexts.push({
+          text,
+          x,
+          y,
+          vy: -42,
+          life: 1.05,
+          maxLife: 1.05,
+          color
+        });
+      }
+
+      function spawnBurst(x, y, color, count = 16) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 60 + Math.random() * 190;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 0.35 + Math.random() * 0.35,
+            maxLife: 0.7,
+            size: 2 + Math.random() * 3.5,
+            color: i % 3 === 0 ? '#ffffff' : color
+          });
+        }
+      }
+
       // --- CONTRÔLES ---
       window.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'q' || e.key === 'Q') {
@@ -464,9 +616,13 @@
         dodgedCount = 0;
         difficulty = 1;
         spawnTimer = 0.5;
+        powerupTimer = 5.5 + Math.random() * 3;
         screenShake = 0;
         projectiles = [];
+        powerups = [];
         particles.length = 0;
+        floatingTexts.length = 0;
+        resetBuffs();
 
         initPlayer();
 
@@ -474,7 +630,6 @@
         gameOverScreen.classList.add('hidden');
         hud.classList.add('active');
 
-        // Affiche la phrase d'introduction brièvement
         storyBanner.classList.add('show');
         setTimeout(() => {
           storyBanner.classList.remove('show');
@@ -487,24 +642,10 @@
         gameState = 'gameover';
         screenShake = 14;
         hud.classList.remove('active');
+        resetBuffs();
 
-        // Particules d'impact
-        for (let i = 0; i < 28; i++) {
-          const angle = Math.random() * Math.PI * 2;
-          const speed = 70 + Math.random() * 240;
-          particles.push({
-            x: player.x,
-            y: player.y - 10,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            life: 0.4 + Math.random() * 0.45,
-            maxLife: 0.85,
-            size: 2 + Math.random() * 4,
-            color: i % 2 === 0 ? '#98f5a0' : '#ffffff'
-          });
-        }
+        spawnBurst(player.x, player.y - 10, '#98f5a0', 28);
 
-        // Sauvegarde du meilleur score
         if (survivalTime > bestTime) {
           bestTime = survivalTime;
           localStorage.setItem('ninjaEsquiveBestTime', bestTime.toFixed(1));
@@ -519,12 +660,9 @@
         }, 320);
       }
 
-      startBtn.addEventListener('click', startGame);
-      restartBtn.addEventListener('click', startGame);
-
-      // --- GÉNÉRATION DES SHURIKENS ET OBSTACLES ---
+      // --- GÉNÉRATION DES SHURIKENS, OBSTACLES ET BONUS ---
       function spawnProjectile() {
-        const isKunai = Math.random() < 0.28; // 28% de chance d'avoir un kunai rapide
+        const isKunai = Math.random() < 0.28;
         const margin = 24;
         const x = margin + Math.random() * (width - margin * 2);
 
@@ -554,15 +692,50 @@
         }
       }
 
+      function spawnPowerup() {
+        const types = ['shield', 'slow', 'double'];
+        const type = types[Math.floor(Math.random() * types.length)];
+        const margin = 32;
+        powerups.push({
+          type,
+          x: margin + Math.random() * (width - margin * 2),
+          y: -28,
+          vy: 125 + Math.random() * 35,
+          radius: 16,
+          bobPhase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function applyPowerup(type) {
+        playPickupSound(type);
+
+        if (type === 'shield') {
+          buffs.shield = true;
+          spawnBurst(player.x, player.y - 12, '#98f5a0', 14);
+          addFloatingText('BOUCLIER !', player.x, player.y - 45, '#98f5a0');
+        } else if (type === 'slow') {
+          buffs.slowTimer = 5.0;
+          spawnBurst(player.x, player.y - 12, '#5ce1e6', 14);
+          addFloatingText('RALENTI !', player.x, player.y - 45, '#5ce1e6');
+        } else if (type === 'double') {
+          buffs.doubleTimer = 6.0;
+          spawnBurst(player.x, player.y - 12, '#ffd166', 14);
+          addFloatingText('SCORE x2 !', player.x, player.y - 45, '#ffd166');
+        }
+
+        updateBuffHUD();
+      }
+
+      startBtn.addEventListener('click', startGame);
+      restartBtn.addEventListener('click', startGame);
+
       // --- MISE À JOUR LOGIQUE ---
       function update(dt) {
-        // Nuages
         for (const c of clouds) {
           c.x += c.speed * dt;
           if (c.x - c.w > width) c.x = -c.w;
         }
 
-        // Particules
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.x += p.vx * dt;
@@ -571,15 +744,31 @@
           if (p.life <= 0) particles.splice(i, 1);
         }
 
-        // Tremblement d'écran
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
         if (screenShake > 0) {
           screenShake = Math.max(0, screenShake - dt * 36);
         }
 
         if (gameState !== 'playing') return;
 
-        // Temps et difficulté progressive
-        survivalTime += dt;
+        // Mise à jour des durées des bonus
+        const multiplier = buffs.doubleTimer > 0 ? 2 : 1;
+        if (buffs.slowTimer > 0) {
+          buffs.slowTimer = Math.max(0, buffs.slowTimer - dt);
+        }
+        if (buffs.doubleTimer > 0) {
+          buffs.doubleTimer = Math.max(0, buffs.doubleTimer - dt);
+        }
+        updateBuffHUD();
+
+        // Score de survie (doublé si bonus étoile dorée actif)
+        survivalTime += dt * multiplier;
         difficulty = 1 + survivalTime * 0.085;
 
         timeDisplay.textContent = `${survivalTime.toFixed(1)}s`;
@@ -605,7 +794,6 @@
           player.facing = player.vx > 0 ? 1 : -1;
         }
 
-        // Éclat de lame périodique
         player.glintTimer -= dt;
         if (player.glintTimer <= -0.35) {
           player.glintTimer = 2.6 + Math.random() * 2;
@@ -632,38 +820,75 @@
           spawnTimer = Math.max(minInterval, baseInterval / Math.pow(difficulty, 0.72));
         }
 
+        // Apparition occasionnelle des bonus (moins fréquente que les obstacles)
+        powerupTimer -= dt;
+        if (powerupTimer <= 0) {
+          spawnPowerup();
+          powerupTimer = 7.5 + Math.random() * 5.5;
+        }
+
+        // Facteur de ralentissement si le bonus sablier est actif
+        const obstacleSpeedScale = buffs.slowTimer > 0 ? 0.52 : 1.0;
+
         // Déplacement & collision des projectiles
         for (let i = projectiles.length - 1; i >= 0; i--) {
           const pr = projectiles[i];
-          pr.x += pr.vx * dt;
-          pr.y += pr.vy * dt;
-          pr.angle += pr.spin * dt;
+          pr.x += pr.vx * obstacleSpeedScale * dt;
+          pr.y += pr.vy * obstacleSpeedScale * dt;
+          pr.angle += pr.spin * obstacleSpeedScale * dt;
 
-          // Rebond léger sur les bords latéraux
           if (pr.x < pr.radius || pr.x > width - pr.radius) {
             pr.vx *= -1;
           }
 
-          // Vérification collision cercle-cercle (centrée sur le torse du ninja)
           const dx = pr.x - player.x;
           const dy = pr.y - (player.y - 12);
           const dist = Math.hypot(dx, dy);
+
           if (dist < pr.radius + player.radius - 4) {
+            if (buffs.shield) {
+              // Le bouclier absorbe l'obstacle
+              buffs.shield = false;
+              updateBuffHUD();
+              screenShake = 7;
+              spawnBurst(pr.x, pr.y, '#98f5a0', 18);
+              addFloatingText('BLOQUÉ !', player.x, player.y - 46, '#98f5a0');
+              projectiles.splice(i, 1);
+              continue;
+            }
             triggerGameOver();
             return;
           }
 
-          // Sortie d'écran = shuriken évité
           if (pr.y - pr.radius > height + 20) {
-            dodgedCount++;
+            dodgedCount += 1 * multiplier;
             projectiles.splice(i, 1);
+          }
+        }
+
+        // Déplacement & ramassage des bonus
+        for (let i = powerups.length - 1; i >= 0; i--) {
+          const pu = powerups[i];
+          pu.y += pu.vy * dt;
+          pu.bobPhase += dt * 5;
+          const visualX = pu.x + Math.sin(pu.bobPhase) * 6;
+
+          const dx = visualX - player.x;
+          const dy = pu.y - (player.y - 12);
+          if (Math.hypot(dx, dy) < pu.radius + player.radius + 4) {
+            applyPowerup(pu.type);
+            powerups.splice(i, 1);
+            continue;
+          }
+
+          if (pu.y - pu.radius > height + 25) {
+            powerups.splice(i, 1);
           }
         }
       }
 
       // --- RENDU GRAPHIQUE ---
       function drawBackground() {
-        // Dégradé nuit
         const sky = ctx.createLinearGradient(0, 0, 0, height);
         sky.addColorStop(0, '#1a0b2e');
         sky.addColorStop(0.6, '#0d051a');
@@ -671,7 +896,6 @@
         ctx.fillStyle = sky;
         ctx.fillRect(0, 0, width, height);
 
-        // Étoiles scintillantes
         const now = performance.now() * 0.001;
         for (const s of stars) {
           const twinkle = 0.55 + Math.sin(now * s.speed + s.x) * 0.45;
@@ -681,7 +905,6 @@
           ctx.fill();
         }
 
-        // Lune avec halo vert menthe très subtil
         const moonX = width * 0.78;
         const moonY = height * 0.2;
         const moonR = Math.min(52, width * 0.09);
@@ -700,7 +923,6 @@
         ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
         ctx.fill();
 
-        // Nuages
         ctx.fillStyle = 'rgba(26, 12, 46, 0.55)';
         for (const c of clouds) {
           ctx.beginPath();
@@ -709,7 +931,6 @@
           ctx.fill();
         }
 
-        // Silhouette de toits de village japonais au loin
         ctx.fillStyle = '#090312';
         ctx.beginPath();
         ctx.moveTo(0, height);
@@ -725,12 +946,11 @@
         ctx.closePath();
         ctx.fill();
 
-        // Sol (toit / chemin nocturne) avec ligne d'accent vert menthe
         const groundY = height - 46;
         ctx.fillStyle = '#050209';
         ctx.fillRect(0, groundY, width, 46);
 
-        ctx.strokeStyle = 'rgba(152, 245, 160, 0.35)';
+        ctx.strokeStyle = buffs.slowTimer > 0 ? 'rgba(92, 225, 230, 0.5)' : 'rgba(152, 245, 160, 0.35)';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(0, groundY);
@@ -750,13 +970,29 @@
         ctx.ellipse(x, height - 44, 22, 6, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Écharpe flottante vert menthe
-        if (player.scarfPoints.length > 1) {
+        // Bulle de bouclier vert autour du ninja
+        if (buffs.shield) {
+          ctx.save();
           ctx.strokeStyle = '#98f5a0';
+          ctx.fillStyle = 'rgba(152, 245, 160, 0.12)';
+          ctx.lineWidth = 2.2;
+          ctx.shadowColor = '#98f5a0';
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(x, y - 10, 32, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Écharpe flottante (dorée si score x2 actif, sinon vert menthe)
+        const scarfColor = buffs.doubleTimer > 0 ? '#ffd166' : '#98f5a0';
+        if (player.scarfPoints.length > 1) {
+          ctx.strokeStyle = scarfColor;
           ctx.lineWidth = 6;
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
-          ctx.shadowColor = '#98f5a0';
+          ctx.shadowColor = scarfColor;
           ctx.shadowBlur = 10;
           ctx.beginPath();
           ctx.moveTo(player.scarfPoints[0].x, player.scarfPoints[0].y);
@@ -772,13 +1008,12 @@
         ctx.translate(x, y - 10);
         ctx.rotate(player.facing * -0.55);
         ctx.fillStyle = '#cfd8dc';
-        ctx.fillRect(-3, -44, 5, 34); // Lame
+        ctx.fillRect(-3, -44, 5, 34);
         ctx.fillStyle = '#98f5a0';
-        ctx.fillRect(-7, -12, 13, 3); // Garde (tsuba)
+        ctx.fillRect(-7, -12, 13, 3);
         ctx.fillStyle = '#111';
-        ctx.fillRect(-2.5, -9, 4, 10); // Poignée
+        ctx.fillRect(-2.5, -9, 4, 10);
 
-        // Éclat lumineux sur la lame
         if (player.glintTimer <= 0 && player.glintTimer > -0.35) {
           ctx.strokeStyle = '#ffffff';
           ctx.shadowColor = '#98f5a0';
@@ -793,7 +1028,7 @@
         }
         ctx.restore();
 
-        // Corps du ninja (silhouette noire avec léger contour lumineux)
+        // Corps du ninja
         ctx.translate(x, y);
         ctx.rotate(Math.max(-0.18, Math.min(0.18, player.vx * 0.00045)));
 
@@ -801,32 +1036,27 @@
         ctx.strokeStyle = 'rgba(152, 245, 160, 0.4)';
         ctx.lineWidth = 1.5;
 
-        // Torse & jambes
         ctx.beginPath();
         ctx.roundRect(-13, -18, 26, 30, 8);
         ctx.fill();
         ctx.stroke();
 
-        // Jambes stylisées en appui
         ctx.beginPath();
         ctx.roundRect(-12, 10, 9, 20, 4);
         ctx.roundRect(3, 10, 9, 20, 4);
         ctx.fill();
 
-        // Tête
         ctx.beginPath();
         ctx.arc(0, -28, 13, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // Bandeau vert menthe
         ctx.fillStyle = '#98f5a0';
         ctx.shadowColor = '#98f5a0';
         ctx.shadowBlur = 8;
         ctx.fillRect(-13, -34, 26, 5);
         ctx.shadowBlur = 0;
 
-        // Yeux perçants
         const eyeOffsetX = player.facing * 4;
         ctx.fillStyle = '#e8fff0';
         ctx.beginPath();
@@ -838,25 +1068,24 @@
       }
 
       function drawProjectiles() {
+        const isSlowed = buffs.slowTimer > 0;
         for (const pr of projectiles) {
           ctx.save();
           ctx.translate(pr.x, pr.y);
 
           if (pr.type === 'shuriken') {
-            // Traînée lumineuse
-            ctx.fillStyle = 'rgba(152, 245, 160, 0.14)';
+            ctx.fillStyle = isSlowed ? 'rgba(92, 225, 230, 0.16)' : 'rgba(152, 245, 160, 0.14)';
             ctx.beginPath();
             ctx.arc(0, -10, pr.radius * 0.9, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.rotate(pr.angle);
             ctx.fillStyle = '#251c33';
-            ctx.strokeStyle = '#98f5a0';
+            ctx.strokeStyle = isSlowed ? '#5ce1e6' : '#98f5a0';
             ctx.lineWidth = 1.6;
-            ctx.shadowColor = '#98f5a0';
+            ctx.shadowColor = isSlowed ? '#5ce1e6' : '#98f5a0';
             ctx.shadowBlur = 10;
 
-            // Forme d'étoile à 4 branches
             ctx.beginPath();
             const spikes = 4;
             const outerR = pr.radius;
@@ -871,24 +1100,20 @@
             ctx.fill();
             ctx.stroke();
 
-            // Trou central
             ctx.fillStyle = '#0d0618';
             ctx.beginPath();
             ctx.arc(0, 0, pr.radius * 0.18, 0, Math.PI * 2);
             ctx.fill();
           } else {
-            // Kunai rapide
-            ctx.shadowColor = '#98f5a0';
+            ctx.shadowColor = isSlowed ? '#5ce1e6' : '#98f5a0';
             ctx.shadowBlur = 12;
 
-            // Traînée verticale
             const trail = ctx.createLinearGradient(0, 0, 0, -42);
-            trail.addColorStop(0, 'rgba(152, 245, 160, 0.5)');
+            trail.addColorStop(0, isSlowed ? 'rgba(92, 225, 230, 0.5)' : 'rgba(152, 245, 160, 0.5)');
             trail.addColorStop(1, 'rgba(152, 245, 160, 0)');
             ctx.fillStyle = trail;
             ctx.fillRect(-3, -42, 6, 42);
 
-            // Lame du kunai
             ctx.fillStyle = '#e0f7e3';
             ctx.beginPath();
             ctx.moveTo(0, 18);
@@ -903,7 +1128,76 @@
         }
       }
 
-      function drawParticles() {
+      function drawPowerups() {
+        for (const pu of powerups) {
+          const x = pu.x + Math.sin(pu.bobPhase) * 6;
+          const y = pu.y;
+
+          ctx.save();
+          ctx.translate(x, y);
+
+          if (pu.type === 'shield') {
+            // Bouclier vert
+            ctx.fillStyle = 'rgba(152, 245, 160, 0.18)';
+            ctx.strokeStyle = '#98f5a0';
+            ctx.shadowColor = '#98f5a0';
+            ctx.shadowBlur = 12;
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+            ctx.moveTo(0, -15);
+            ctx.lineTo(13, -9);
+            ctx.lineTo(10, 5);
+            ctx.lineTo(0, 15);
+            ctx.lineTo(-10, 5);
+            ctx.lineTo(-13, -9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else if (pu.type === 'slow') {
+            // Sablier bleu
+            ctx.fillStyle = 'rgba(92, 225, 230, 0.18)';
+            ctx.strokeStyle = '#5ce1e6';
+            ctx.shadowColor = '#5ce1e6';
+            ctx.shadowBlur = 12;
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+            ctx.moveTo(-11, -13);
+            ctx.lineTo(11, -13);
+            ctx.lineTo(2, 0);
+            ctx.lineTo(11, 13);
+            ctx.lineTo(-11, 13);
+            ctx.lineTo(-2, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            // Étoile dorée
+            ctx.fillStyle = 'rgba(255, 209, 102, 0.25)';
+            ctx.strokeStyle = '#ffd166';
+            ctx.shadowColor = '#ffd166';
+            ctx.shadowBlur = 12;
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+            const points = 5;
+            for (let i = 0; i < points * 2; i++) {
+              const r = i % 2 === 0 ? 15 : 6.5;
+              const a = (i * Math.PI) / points - Math.PI / 2;
+              if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+              else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      function drawParticlesAndTexts() {
         for (const p of particles) {
           ctx.save();
           ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
@@ -911,6 +1205,18 @@
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
           ctx.fill();
+          ctx.restore();
+        }
+
+        for (const ft of floatingTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.font = 'bold 14px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = ft.color;
+          ctx.shadowColor = ft.color;
+          ctx.shadowBlur = 8;
+          ctx.fillText(ft.text, ft.x, ft.y);
           ctx.restore();
         }
       }
@@ -924,11 +1230,12 @@
         }
 
         drawBackground();
+        drawPowerups();
         drawProjectiles();
         if (gameState !== 'gameover') {
           drawNinja();
         }
-        drawParticles();
+        drawParticlesAndTexts();
 
         ctx.restore();
       }
