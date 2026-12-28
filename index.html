@@ -88,6 +88,13 @@
       gap: 8px;
     }
 
+    .hud-status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .stat-box {
       background: rgba(10, 4, 18, 0.65);
       border: 1px solid rgba(152, 245, 160, 0.28);
@@ -112,16 +119,27 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Vies (cœurs) */
-    #livesDisplay {
-      font-size: 18px;
-      letter-spacing: 3px;
+    /* Vies (cœurs) & Indicateur de sauts */
+    #livesDisplay,
+    #jumpsDisplay {
+      font-size: 15px;
       line-height: 1.2;
       background: rgba(10, 4, 18, 0.65);
       border: 1px solid rgba(152, 245, 160, 0.28);
-      padding: 5px 11px;
+      padding: 5px 10px;
       border-radius: 10px;
       width: fit-content;
+    }
+
+    #livesDisplay {
+      letter-spacing: 2px;
+    }
+
+    #jumpsDisplay {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.5px;
     }
 
     /* Bouton Pause */
@@ -156,17 +174,18 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
+      max-width: 260px;
     }
 
     .buff-badge {
       display: none;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       background: rgba(10, 4, 18, 0.78);
       border: 1px solid rgba(152, 245, 160, 0.35);
       border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 12px;
+      padding: 4px 9px;
+      font-size: 11.5px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
@@ -330,6 +349,7 @@
       .card { padding: 28px 20px; }
       .stat-value { font-size: 18px; }
       .stat-box { padding: 6px 10px; }
+      #active-buffs { max-width: 190px; }
     }
   </style>
 </head>
@@ -344,16 +364,25 @@
           <div class="stat-label">Survie</div>
           <div class="stat-value" id="timeDisplay">0.0s</div>
         </div>
-        <div id="livesDisplay" aria-label="Vies restantes">❤️❤️❤️</div>
+        <div class="hud-status-row">
+          <div id="livesDisplay" aria-label="Vies restantes">❤️❤️❤️</div>
+          <div id="jumpsDisplay" aria-label="Sauts restants">Sauts: ●●</div>
+        </div>
         <div id="active-buffs">
           <div id="badge-shield" class="buff-badge" style="color: #98f5a0; border-color: rgba(152, 245, 160, 0.55);">
-            <span>◈</span><span>Bouclier actif</span>
+            <span>◈</span><span>Bouclier</span>
           </div>
           <div id="badge-slow" class="buff-badge" style="color: #5ce1e6; border-color: rgba(92, 225, 230, 0.55);">
             <span>⌛</span><span id="slowTimerText">5.0s</span>
           </div>
           <div id="badge-double" class="buff-badge" style="color: #ffd166; border-color: rgba(255, 209, 102, 0.55);">
             <span>★</span><span id="doubleTimerText">6.0s</span>
+          </div>
+          <div id="badge-magnet" class="buff-badge" style="color: #e066ff; border-color: rgba(224, 102, 255, 0.55);">
+            <span>🧲</span><span id="magnetTimerText">6.0s</span>
+          </div>
+          <div id="badge-wave" class="buff-badge" style="color: #ff6b6b; border-color: rgba(255, 107, 107, 0.55);">
+            <span>⚔️</span><span id="waveTimerText">3.0s</span>
           </div>
         </div>
       </div>
@@ -382,9 +411,9 @@
           Traverse le village endormi sous la lune. Les ennemis tapis dans l'ombre lancent une pluie de shurikens sans relâche.
         </p>
         <div class="instructions">
-          <strong>PC :</strong> Flèches <strong>← / →</strong> (ou A/D) pour bouger, <strong>↑ / Espace</strong> pour sauter, <strong>P</strong> pour pause.<br />
-          <strong>Mobile :</strong> Glisse pour bouger, <strong>touche l'écran</strong> pour sauter.<br />
-          <strong>Vies & Bonus :</strong> Tu as 3 vies. Attrape bouclier vert, sablier bleu (ralenti) et étoile dorée (x2).
+          <strong>PC :</strong> <strong>← / →</strong> (ou A/D) bouger, <strong>↑ / Espace</strong> sauter (<strong>double saut</strong>), <strong>P</strong> pause.<br />
+          <strong>Mobile :</strong> Glisse pour bouger, <strong>touche l'écran</strong> pour sauter (max 2x).<br />
+          <strong>Bonus :</strong> Bouclier, Sablier (ralenti), Étoile (x2), Aimant (attire les bonus), Vague de lames (détruit tout), Soin (+1 vie).
         </div>
         <button id="startBtn" class="btn">Jouer</button>
       </div>
@@ -443,6 +472,7 @@
       const timeDisplay = document.getElementById('timeDisplay');
       const dodgedDisplay = document.getElementById('dodgedDisplay');
       const livesDisplay = document.getElementById('livesDisplay');
+      const jumpsDisplay = document.getElementById('jumpsDisplay');
 
       const finalTimeEl = document.getElementById('finalTime');
       const finalDodgedEl = document.getElementById('finalDodged');
@@ -452,8 +482,13 @@
       const badgeShield = document.getElementById('badge-shield');
       const badgeSlow = document.getElementById('badge-slow');
       const badgeDouble = document.getElementById('badge-double');
+      const badgeMagnet = document.getElementById('badge-magnet');
+      const badgeWave = document.getElementById('badge-wave');
+
       const slowTimerText = document.getElementById('slowTimerText');
       const doubleTimerText = document.getElementById('doubleTimerText');
+      const magnetTimerText = document.getElementById('magnetTimerText');
+      const waveTimerText = document.getElementById('waveTimerText');
 
       const startBtn = document.getElementById('startBtn');
       const restartBtn = document.getElementById('restartBtn');
@@ -472,7 +507,7 @@
       let lives = 3;
       let difficulty = 1;
       let spawnTimer = 0;
-      let powerupTimer = 6.5;
+      let powerupTimer = 5.5;
       let screenShake = 0;
 
       // Meilleurs scores sauvegardés
@@ -483,7 +518,9 @@
       const buffs = {
         shield: false,
         slowTimer: 0,
-        doubleTimer: 0
+        doubleTimer: 0,
+        magnetTimer: 0,
+        waveTimer: 0
       };
 
       // Contrôles clavier et tactile
@@ -491,14 +528,17 @@
       let touchActive = false;
       let touchTargetX = 0;
 
-      // Constantes physiques du saut
+      // Constantes physiques du saut et double saut
       const GRAVITY = 1550;
       const JUMP_VELOCITY = -620;
+      const DOUBLE_JUMP_VELOCITY = -515; // 2e saut légèrement moins puissant
+      const MAX_JUMPS = 2;
 
       // Éléments du décor et entités
       const stars = [];
       const clouds = [];
       const particles = [];
+      const rings = []; // Anneaux visuels (double saut, vague de lames)
       const floatingTexts = [];
       let projectiles = [];
       let powerups = [];
@@ -511,6 +551,7 @@
         vx: 0,
         vy: 0,
         isJumping: false,
+        jumpsLeft: MAX_JUMPS,
         invulnTimer: 0,
         radius: 18,
         facing: 1,
@@ -547,10 +588,26 @@
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(587.33, now);
             osc.frequency.setValueAtTime(880, now + 0.07);
+          } else if (type === 'magnet') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.exponentialRampToValueAtTime(680, now + 0.16);
+          } else if (type === 'wave') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.exponentialRampToValueAtTime(120, now + 0.22);
+          } else if (type === 'heal') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(660, now + 0.08);
           } else if (type === 'jump') {
             osc.type = 'sine';
             osc.frequency.setValueAtTime(220, now);
             osc.frequency.exponentialRampToValueAtTime(420, now + 0.1);
+          } else if (type === 'doublejump') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.exponentialRampToValueAtTime(600, now + 0.12);
           } else if (type === 'hit') {
             osc.type = 'sawtooth';
             osc.frequency.setValueAtTime(180, now);
@@ -558,12 +615,12 @@
           }
 
           gain.gain.setValueAtTime(0.08, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
 
           osc.connect(gain);
           gain.connect(audioCtx.destination);
           osc.start(now);
-          osc.stop(now + 0.2);
+          osc.stop(now + 0.23);
         } catch (_) {
           // Ignoré si l'audio est bloqué ou non supporté
         }
@@ -623,6 +680,7 @@
         player.vx = 0;
         player.vy = 0;
         player.isJumping = false;
+        player.jumpsLeft = MAX_JUMPS;
         player.invulnTimer = 0;
         player.facing = 1;
         player.glintTimer = 2;
@@ -630,6 +688,7 @@
         for (let i = 0; i < 6; i++) {
           player.scarfPoints.push({ x: player.x, y: player.y - 12 });
         }
+        updateJumpsHUD();
       }
 
       function updateLivesHUD() {
@@ -638,10 +697,18 @@
         livesDisplay.textContent = full + empty;
       }
 
+      function updateJumpsHUD() {
+        const full = '●'.repeat(player.jumpsLeft);
+        const empty = '○'.repeat(MAX_JUMPS - player.jumpsLeft);
+        jumpsDisplay.textContent = `Sauts: ${full}${empty}`;
+      }
+
       function resetBuffs() {
         buffs.shield = false;
         buffs.slowTimer = 0;
         buffs.doubleTimer = 0;
+        buffs.magnetTimer = 0;
+        buffs.waveTimer = 0;
         updateBuffHUD();
       }
 
@@ -649,12 +716,20 @@
         badgeShield.classList.toggle('visible', buffs.shield);
         badgeSlow.classList.toggle('visible', buffs.slowTimer > 0);
         badgeDouble.classList.toggle('visible', buffs.doubleTimer > 0);
+        badgeMagnet.classList.toggle('visible', buffs.magnetTimer > 0);
+        badgeWave.classList.toggle('visible', buffs.waveTimer > 0);
 
         if (buffs.slowTimer > 0) {
           slowTimerText.textContent = `Ralenti ${buffs.slowTimer.toFixed(1)}s`;
         }
         if (buffs.doubleTimer > 0) {
-          doubleTimerText.textContent = `Score x2 ${buffs.doubleTimer.toFixed(1)}s`;
+          doubleTimerText.textContent = `x2 ${buffs.doubleTimer.toFixed(1)}s`;
+        }
+        if (buffs.magnetTimer > 0) {
+          magnetTimerText.textContent = `Aimant ${buffs.magnetTimer.toFixed(1)}s`;
+        }
+        if (buffs.waveTimer > 0) {
+          waveTimerText.textContent = `Lames ${buffs.waveTimer.toFixed(1)}s`;
         }
       }
 
@@ -667,6 +742,19 @@
           life: 1.05,
           maxLife: 1.05,
           color
+        });
+      }
+
+      function spawnRing(x, y, startR, endR, color, life = 0.35, lineWidth = 3) {
+        rings.push({
+          x,
+          y,
+          r: startR,
+          maxR: endR,
+          color,
+          life,
+          maxLife: life,
+          lineWidth
         });
       }
 
@@ -688,11 +776,24 @@
       }
 
       function triggerJump() {
-        if (gameState !== 'playing' || player.isJumping) return;
+        if (gameState !== 'playing' || player.jumpsLeft <= 0) return;
+
+        const isFirstJump = player.jumpsLeft === MAX_JUMPS;
         player.isJumping = true;
-        player.vy = JUMP_VELOCITY;
-        playSound('jump');
-        spawnBurst(player.x, player.groundY + 24, '#98f5a0', 6);
+        player.jumpsLeft--;
+        updateJumpsHUD();
+
+        if (isFirstJump) {
+          player.vy = JUMP_VELOCITY;
+          playSound('jump');
+          spawnBurst(player.x, player.groundY + 24, '#98f5a0', 6);
+        } else {
+          // Deuxième saut en l'air (un peu moins puissant + anneau visuel)
+          player.vy = DOUBLE_JUMP_VELOCITY;
+          playSound('doublejump');
+          spawnRing(player.x, player.y + 18, 8, 38, '#98f5a0', 0.3, 2.5);
+          spawnBurst(player.x, player.y + 18, '#98f5a0', 10);
+        }
       }
 
       function togglePause() {
@@ -772,11 +873,12 @@
         lives = 3;
         difficulty = 1;
         spawnTimer = 0.5;
-        powerupTimer = 5.5 + Math.random() * 3;
+        powerupTimer = 5.0 + Math.random() * 2.5;
         screenShake = 0;
         projectiles = [];
         powerups = [];
         particles.length = 0;
+        rings.length = 0;
         floatingTexts.length = 0;
         resetBuffs();
         updateLivesHUD();
@@ -858,7 +960,8 @@
       }
 
       function spawnPowerup() {
-        const types = ['shield', 'slow', 'double'];
+        // Les 6 types de bonus
+        const types = ['shield', 'slow', 'double', 'magnet', 'wave', 'heal'];
         const type = types[Math.floor(Math.random() * types.length)];
         const margin = 32;
         powerups.push({
@@ -873,6 +976,7 @@
 
       function applyPowerup(type) {
         playSound(type);
+        const multiplier = buffs.doubleTimer > 0 ? 2 : 1;
 
         if (type === 'shield') {
           buffs.shield = true;
@@ -886,6 +990,32 @@
           buffs.doubleTimer = 6.0;
           spawnBurst(player.x, player.y - 12, '#ffd166', 14);
           addFloatingText('SCORE x2 !', player.x, player.y - 45, '#ffd166');
+        } else if (type === 'magnet') {
+          buffs.magnetTimer = 6.5;
+          spawnBurst(player.x, player.y - 12, '#e066ff', 14);
+          addFloatingText('AIMANT !', player.x, player.y - 45, '#e066ff');
+        } else if (type === 'wave') {
+          buffs.waveTimer = 3.0;
+          screenShake = 10;
+          spawnRing(player.x, player.y - 12, 16, Math.max(width, height) * 0.75, '#ff6b6b', 0.45, 4);
+          spawnBurst(player.x, player.y - 12, '#ff6b6b', 22);
+          // Détruit immédiatement tous les obstacles présents à l'écran
+          for (const pr of projectiles) {
+            spawnBurst(pr.x, pr.y, '#ff6b6b', 8);
+            dodgedCount += 1 * multiplier;
+          }
+          projectiles.length = 0;
+          addFloatingText('VAGUE DE LAMES !', player.x, player.y - 48, '#ff6b6b');
+        } else if (type === 'heal') {
+          if (lives < 3) {
+            lives++;
+            updateLivesHUD();
+            addFloatingText('+1 VIE !', player.x, player.y - 45, '#ff758f');
+          } else {
+            dodgedCount += 5 * multiplier;
+            addFloatingText('VIE MAX (+5)', player.x, player.y - 45, '#ff758f');
+          }
+          spawnBurst(player.x, player.y - 12, '#ff758f', 16);
         }
 
         updateBuffHUD();
@@ -896,7 +1026,6 @@
 
       // --- MISE À JOUR LOGIQUE ---
       function update(dt) {
-        // Si en pause, on fige toute la logique (temps, obstacles, animations)
         if (gameState === 'paused') return;
 
         for (const c of clouds) {
@@ -912,6 +1041,14 @@
           if (p.life <= 0) particles.splice(i, 1);
         }
 
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const rg = rings[i];
+          rg.life -= dt;
+          const progress = 1 - Math.max(0, rg.life / rg.maxLife);
+          rg.r = rg.maxR * progress;
+          if (rg.life <= 0) rings.splice(i, 1);
+        }
+
         for (let i = floatingTexts.length - 1; i >= 0; i--) {
           const ft = floatingTexts[i];
           ft.y += ft.vy * dt;
@@ -925,22 +1062,17 @@
 
         if (gameState !== 'playing') return;
 
-        // Invulnérabilité après un coup
         if (player.invulnTimer > 0) {
           player.invulnTimer = Math.max(0, player.invulnTimer - dt);
         }
 
-        // Mise à jour des durées des bonus
         const multiplier = buffs.doubleTimer > 0 ? 2 : 1;
-        if (buffs.slowTimer > 0) {
-          buffs.slowTimer = Math.max(0, buffs.slowTimer - dt);
-        }
-        if (buffs.doubleTimer > 0) {
-          buffs.doubleTimer = Math.max(0, buffs.doubleTimer - dt);
-        }
+        if (buffs.slowTimer > 0) buffs.slowTimer = Math.max(0, buffs.slowTimer - dt);
+        if (buffs.doubleTimer > 0) buffs.doubleTimer = Math.max(0, buffs.doubleTimer - dt);
+        if (buffs.magnetTimer > 0) buffs.magnetTimer = Math.max(0, buffs.magnetTimer - dt);
+        if (buffs.waveTimer > 0) buffs.waveTimer = Math.max(0, buffs.waveTimer - dt);
         updateBuffHUD();
 
-        // Score de survie
         survivalTime += dt * multiplier;
         difficulty = 1 + survivalTime * 0.085;
 
@@ -963,7 +1095,7 @@
         player.x += player.vx * dt;
         player.x = Math.max(24, Math.min(width - 24, player.x));
 
-        // Physique du saut (gravité simple)
+        // Physique du saut et réinitialisation du double saut au sol
         if (player.isJumping) {
           player.vy += GRAVITY * dt;
           player.y += player.vy * dt;
@@ -971,6 +1103,8 @@
             player.y = player.groundY;
             player.vy = 0;
             player.isJumping = false;
+            player.jumpsLeft = MAX_JUMPS;
+            updateJumpsHUD();
           }
         }
 
@@ -1008,7 +1142,7 @@
         powerupTimer -= dt;
         if (powerupTimer <= 0) {
           spawnPowerup();
-          powerupTimer = 7.5 + Math.random() * 5.5;
+          powerupTimer = 6.5 + Math.random() * 5.0;
         }
 
         const obstacleSpeedScale = buffs.slowTimer > 0 ? 0.52 : 1.0;
@@ -1028,9 +1162,16 @@
           const dy = pr.y - (player.y - 12);
           const dist = Math.hypot(dx, dy);
 
+          // Pendant la vague de lames, l'aura détruit les obstacles qui approchent
+          if (buffs.waveTimer > 0 && dist < 85) {
+            spawnBurst(pr.x, pr.y, '#ff6b6b', 8);
+            dodgedCount += 1 * multiplier;
+            projectiles.splice(i, 1);
+            continue;
+          }
+
           if (dist < pr.radius + player.radius - 4) {
             if (buffs.shield) {
-              // Le bouclier protège en priorité
               buffs.shield = false;
               updateBuffHUD();
               screenShake = 7;
@@ -1041,11 +1182,9 @@
             }
 
             if (player.invulnTimer > 0) {
-              // Invulnérable pendant le clignotement
               continue;
             }
 
-            // Perte d'une vie
             lives--;
             updateLivesHUD();
             projectiles.splice(i, 1);
@@ -1055,7 +1194,7 @@
               triggerGameOver();
               return;
             } else {
-              player.invulnTimer = 2.0; // 2 secondes d'invulnérabilité
+              player.invulnTimer = 2.0;
               screenShake = 10;
               spawnBurst(player.x, player.y - 12, '#ff6b6b', 16);
               addFloatingText('-1 VIE !', player.x, player.y - 48, '#ff6b6b');
@@ -1069,13 +1208,27 @@
           }
         }
 
-        // Déplacement & ramassage des bonus
+        // Déplacement & ramassage des bonus (attirés si Aimant actif)
         for (let i = powerups.length - 1; i >= 0; i--) {
           const pu = powerups[i];
-          pu.y += pu.vy * dt;
           pu.bobPhase += dt * 5;
-          const visualX = pu.x + Math.sin(pu.bobPhase) * 6;
 
+          if (buffs.magnetTimer > 0) {
+            const dxm = player.x - pu.x;
+            const dym = (player.y - 12) - pu.y;
+            const distm = Math.hypot(dxm, dym);
+            if (distm > 1 && distm < 320) {
+              const pullSpeed = 380;
+              pu.x += (dxm / distm) * pullSpeed * dt;
+              pu.y += (dym / distm) * pullSpeed * dt;
+            } else {
+              pu.y += pu.vy * dt;
+            }
+          } else {
+            pu.y += pu.vy * dt;
+          }
+
+          const visualX = pu.x + (buffs.magnetTimer > 0 ? 0 : Math.sin(pu.bobPhase) * 6);
           const dx = visualX - player.x;
           const dy = pu.y - (player.y - 12);
           if (Math.hypot(dx, dy) < pu.radius + player.radius + 4) {
@@ -1165,7 +1318,7 @@
         const x = player.x;
         const y = player.y;
 
-        // Ombre portée au sol (rétrécit légèrement pendant le saut)
+        // Ombre portée au sol
         const heightAboveGround = Math.max(0, player.groundY - y);
         const shadowScale = Math.max(0.4, 1 - heightAboveGround / 260);
         ctx.save();
@@ -1175,14 +1328,41 @@
         ctx.fill();
         ctx.restore();
 
-        // Clignotement pendant les 2 secondes d'invulnérabilité
+        // Clignotement pendant l'invulnérabilité
         if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 12) % 2 === 0) {
           return;
         }
 
         ctx.save();
 
-        // Bulle de bouclier vert autour du ninja
+        // Aura violette si Aimant actif
+        if (buffs.magnetTimer > 0) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(224, 102, 255, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          ctx.arc(x, y - 10, 42, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Aura rouge si Vague de lames active
+        if (buffs.waveTimer > 0) {
+          ctx.save();
+          ctx.strokeStyle = '#ff6b6b';
+          ctx.fillStyle = 'rgba(255, 107, 107, 0.14)';
+          ctx.lineWidth = 2.5;
+          ctx.shadowColor = '#ff6b6b';
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(x, y - 10, 52 + Math.sin(performance.now() * 0.02) * 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Bulle de bouclier vert
         if (buffs.shield) {
           ctx.save();
           ctx.strokeStyle = '#98f5a0';
@@ -1342,19 +1522,19 @@
 
       function drawPowerups() {
         for (const pu of powerups) {
-          const x = pu.x + Math.sin(pu.bobPhase) * 6;
+          const x = pu.x + (buffs.magnetTimer > 0 ? 0 : Math.sin(pu.bobPhase) * 6);
           const y = pu.y;
 
           ctx.save();
           ctx.translate(x, y);
 
           if (pu.type === 'shield') {
+            // Bouclier vert
             ctx.fillStyle = 'rgba(152, 245, 160, 0.18)';
             ctx.strokeStyle = '#98f5a0';
             ctx.shadowColor = '#98f5a0';
             ctx.shadowBlur = 12;
             ctx.lineWidth = 2;
-
             ctx.beginPath();
             ctx.moveTo(0, -15);
             ctx.lineTo(13, -9);
@@ -1366,12 +1546,12 @@
             ctx.fill();
             ctx.stroke();
           } else if (pu.type === 'slow') {
+            // Sablier bleu
             ctx.fillStyle = 'rgba(92, 225, 230, 0.18)';
             ctx.strokeStyle = '#5ce1e6';
             ctx.shadowColor = '#5ce1e6';
             ctx.shadowBlur = 12;
             ctx.lineWidth = 2;
-
             ctx.beginPath();
             ctx.moveTo(-11, -13);
             ctx.lineTo(11, -13);
@@ -1382,13 +1562,13 @@
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
-          } else {
+          } else if (pu.type === 'double') {
+            // Étoile dorée
             ctx.fillStyle = 'rgba(255, 209, 102, 0.25)';
             ctx.strokeStyle = '#ffd166';
             ctx.shadowColor = '#ffd166';
             ctx.shadowBlur = 12;
             ctx.lineWidth = 2;
-
             ctx.beginPath();
             const points = 5;
             for (let i = 0; i < points * 2; i++) {
@@ -1400,6 +1580,58 @@
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
+          } else if (pu.type === 'magnet') {
+            // Aimant violet en forme de U
+            ctx.strokeStyle = '#e066ff';
+            ctx.shadowColor = '#e066ff';
+            ctx.shadowBlur = 12;
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(0, -2, 10, 0, Math.PI, false);
+            ctx.lineTo(-10, -12);
+            ctx.moveTo(10, -2);
+            ctx.lineTo(10, -12);
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(-12.5, -13, 5, 4);
+            ctx.fillRect(7.5, -13, 5, 4);
+          } else if (pu.type === 'wave') {
+            // Vague de lames rouge (losange énergétique)
+            ctx.fillStyle = 'rgba(255, 107, 107, 0.25)';
+            ctx.strokeStyle = '#ff6b6b';
+            ctx.shadowColor = '#ff6b6b';
+            ctx.shadowBlur = 12;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, -15);
+            ctx.lineTo(14, 0);
+            ctx.lineTo(0, 15);
+            ctx.lineTo(-14, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Lames croisées au centre
+            ctx.beginPath();
+            ctx.moveTo(-6, -6);
+            ctx.lineTo(6, 6);
+            ctx.moveTo(6, -6);
+            ctx.lineTo(-6, 6);
+            ctx.stroke();
+          } else if (pu.type === 'heal') {
+            // Soin rose/rouge (cœur / croix)
+            ctx.fillStyle = 'rgba(255, 117, 143, 0.25)';
+            ctx.strokeStyle = '#ff758f';
+            ctx.shadowColor = '#ff758f';
+            ctx.shadowBlur = 12;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ff758f';
+            ctx.fillRect(-3, -8, 6, 16);
+            ctx.fillRect(-8, -3, 16, 6);
           }
 
           ctx.restore();
@@ -1407,6 +1639,17 @@
       }
 
       function drawParticlesAndTexts() {
+        for (const rg of rings) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, rg.life / rg.maxLife);
+          ctx.strokeStyle = rg.color;
+          ctx.lineWidth = rg.lineWidth;
+          ctx.beginPath();
+          ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
         for (const p of particles) {
           ctx.save();
           ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
