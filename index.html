@@ -120,9 +120,10 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Vies (cœurs) & Indicateur de sauts */
+    /* Vies (cœurs), Indicateur de sauts & Compteur FPS discret */
     #livesDisplay,
-    #jumpsDisplay {
+    #jumpsDisplay,
+    #fpsDisplay {
       font-size: 15px;
       line-height: 1.2;
       background: rgba(10, 4, 18, 0.65);
@@ -141,6 +142,15 @@
       font-weight: 700;
       font-size: 12px;
       letter-spacing: 0.5px;
+    }
+
+    #fpsDisplay {
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.88;
     }
 
     /* Boutons Pause & Musique */
@@ -401,6 +411,7 @@
           <button id="soundBtn" class="sound-btn" title="Couper la musique" aria-label="Couper la musique">🔊</button>
           <button id="pauseBtn" title="Pause (P)" aria-label="Mettre en pause">⏸️</button>
         </div>
+        <div id="fpsDisplay" aria-label="Images par seconde">60 FPS</div>
       </div>
     </div>
 
@@ -419,7 +430,7 @@
         <div class="instructions">
           <strong>PC :</strong> <strong>← / →</strong> (ou A/D) bouger, <strong>↑ / Espace</strong> sauter (<strong>double saut</strong>), <strong>P</strong> pause.<br />
           <strong>Mobile :</strong> Glisse pour bouger, <strong>touche l'écran</strong> pour sauter (max 2x).<br />
-          <strong>Bonus :</strong> Bouclier, Sablier (ralenti), Étoile (x2), Aimant (attire les bonus), Vague de lames (détruit tout), Soin (+1 vie).
+          <strong>Patterns & Bonus :</strong> Pluie, Vague, Ciblé, Croisé, Rafale + 6 bonus variés.
         </div>
         <button id="startBtn" class="btn">Jouer</button>
       </div>
@@ -479,6 +490,7 @@
       const dodgedDisplay = document.getElementById('dodgedDisplay');
       const livesDisplay = document.getElementById('livesDisplay');
       const jumpsDisplay = document.getElementById('jumpsDisplay');
+      const fpsDisplay = document.getElementById('fpsDisplay');
 
       const finalTimeEl = document.getElementById('finalTime');
       const finalDodgedEl = document.getElementById('finalDodged');
@@ -566,6 +578,11 @@
       let spawnTimer = 0;
       let powerupTimer = 5.5;
       let screenShake = 0;
+
+      // Suivi des FPS (mis à jour ~2 fois par seconde)
+      let fpsFrames = 0;
+      let fpsAccumTime = 0;
+      let currentFps = 60;
 
       // Dégradés mis en cache (créés uniquement lors du redimensionnement)
       const cachedGradients = {
@@ -1039,7 +1056,7 @@
         dodgedCount = 0;
         lives = 3;
         difficulty = 1;
-        spawnTimer = 0.5;
+        spawnTimer = 0.55;
         powerupTimer = 5.5;
         screenShake = 0;
         projectiles = [];
@@ -1103,37 +1120,134 @@
         }, 320, activeSession);
       }
 
-      // --- GÉNÉRATION DES SHURIKENS, OBSTACLES ET BONUS ---
-      function spawnProjectile() {
+      // --- PATTERNS D'ATTAQUE ÉQUITABLES ---
+      function addSingleShuriken(x, y, vx, vy, radius = 16, spinSpeed = 9) {
         if (projectiles.length >= LIMITS.projectiles) return;
+        pushLimited(projectiles, {
+          type: 'shuriken',
+          x,
+          y,
+          vx,
+          vy,
+          radius,
+          angle: Math.random() * Math.PI * 2,
+          spin: spinSpeed
+        }, LIMITS.projectiles);
+      }
 
-        const isKunai = Math.random() < 0.28;
-        const margin = 24;
-        const x = margin + Math.random() * (width - margin * 2);
+      function addKunai(x, y, vx, vy) {
+        if (projectiles.length >= LIMITS.projectiles) return;
+        pushLimited(projectiles, {
+          type: 'kunai',
+          x,
+          y,
+          vx,
+          vy,
+          radius: 11,
+          angle: Math.atan2(vy, vx),
+          spin: 0
+        }, LIMITS.projectiles);
+      }
 
-        if (isKunai) {
-          projectiles.push({
-            type: 'kunai',
-            x,
-            y: -35,
-            vx: (Math.random() - 0.5) * 40,
-            vy: (260 + Math.random() * 85) * (0.85 + difficulty * 0.18),
-            radius: 11,
-            angle: Math.PI / 2,
-            spin: 0
-          });
-        } else {
-          const size = 15 + Math.random() * 7;
-          projectiles.push({
-            type: 'shuriken',
-            x,
-            y: -30,
-            vx: (Math.random() - 0.5) * (30 + difficulty * 22),
-            vy: (185 + Math.random() * 90) * (0.85 + difficulty * 0.17),
-            radius: size,
-            angle: Math.random() * Math.PI * 2,
-            spin: (Math.random() > 0.5 ? 1 : -1) * (8 + Math.random() * 6)
-          });
+      function choosePattern() {
+        const roll = Math.random();
+        if (roll < 0.28) return 'standard';
+        const specials = ['rain', 'wave', 'targeted', 'cross', 'burst'];
+        const weightedMax = Math.min(specials.length, 2 + Math.floor((difficulty - 1) * 1.4));
+        return specials[Math.floor(Math.random() * weightedMax)];
+      }
+
+      function spawnAttackPattern(activeSession) {
+        if (gameState !== 'playing' || activeSession !== sessionId) return;
+
+        const pattern = choosePattern();
+        const speedScale = Math.min(1.65, 0.85 + difficulty * 0.14);
+        const usableW = Math.max(80, width - 56);
+
+        if (pattern === 'standard') {
+          const isKunai = Math.random() < 0.28;
+          const x = 28 + Math.random() * usableW;
+          if (isKunai) {
+            addKunai(x, -35, (Math.random() - 0.5) * 35, (265 + Math.random() * 75) * speedScale);
+          } else {
+            const size = 15 + Math.random() * 6;
+            const spin = (Math.random() > 0.5 ? 1 : -1) * (8 + Math.random() * 5);
+            addSingleShuriken(x, -30, (Math.random() - 0.5) * (25 + difficulty * 18), (185 + Math.random() * 80) * speedScale, size, spin);
+          }
+          return;
+        }
+
+        if (pattern === 'rain') {
+          // Pluie : 3 à 5 shurikens sur une large zone avec une brèche équitable
+          const count = Math.min(5, 3 + Math.floor(Math.random() * 3));
+          const safeGapX = 28 + Math.random() * usableW;
+          const minSafeDist = Math.max(76, width / (count + 1.4));
+          let placed = 0;
+          let attempts = 0;
+
+          while (placed < count && attempts < 24) {
+            attempts++;
+            const candidateX = 28 + Math.random() * usableW;
+            if (Math.abs(candidateX - safeGapX) < minSafeDist) continue;
+            const staggerY = -25 - placed * 22;
+            const vy = (180 + Math.random() * 55) * speedScale;
+            addSingleShuriken(candidateX, staggerY, 0, vy, 15, (placed % 2 === 0 ? 1 : -1) * 9);
+            placed++;
+          }
+          addFloatingText('☔ PLUIE', Math.min(width - 70, Math.max(70, safeGapX)), 95, '#98f5a0');
+          return;
+        }
+
+        if (pattern === 'wave') {
+          // Vague : ligne horizontale de shurikens de gauche à droite à une hauteur franchissable
+          const laneY = Math.max(120, Math.min(player.groundY - 42, height * (0.48 + Math.random() * 0.2)));
+          const count = 3;
+          const vx = (175 + Math.random() * 45) * Math.min(1.4, 0.9 + difficulty * 0.08);
+          for (let i = 0; i < count; i++) {
+            addSingleShuriken(-26 - i * 88, laneY, vx, 0, 15, 10);
+          }
+          addFloatingText('🌊 VAGUE', 95, Math.max(75, laneY - 24), '#98f5a0');
+          return;
+        }
+
+        if (pattern === 'targeted') {
+          // Ciblé : un shuriken vise la position actuelle du ninja avec vitesse maîtrisée
+          const originX = 28 + Math.random() * usableW;
+          const originY = -28;
+          const targetX = player.x;
+          const targetY = player.y - 12;
+          const dx = targetX - originX;
+          const dy = Math.max(120, targetY - originY);
+          const len = Math.hypot(dx, dy) || 1;
+          const projSpeed = Math.min(390, (245 + Math.random() * 45) * speedScale);
+          addSingleShuriken(originX, originY, (dx / len) * projSpeed, (dy / len) * projSpeed, 16, 11);
+          addFloatingText('🎯 CIBLÉ', Math.min(width - 70, Math.max(70, originX)), 80, '#ffd166');
+          return;
+        }
+
+        if (pattern === 'cross') {
+          // Croisé : shurikens des deux côtés en même temps avec décalage vertical équitable
+          const upperY = Math.max(115, player.groundY - 115);
+          const lowerY = Math.max(150, player.groundY - 22);
+          const hSpeed = (180 + Math.random() * 40) * Math.min(1.35, 0.9 + difficulty * 0.07);
+          addSingleShuriken(-24, upperY, hSpeed, 22 * speedScale, 15, 10);
+          addSingleShuriken(width + 24, lowerY, -hSpeed, 18 * speedScale, 15, -10);
+          addFloatingText('✖ CROISÉ', width * 0.5, 90, '#5ce1e6');
+          return;
+        }
+
+        if (pattern === 'burst') {
+          // Rafale : série rapide de 3 shurikens espacés au même endroit
+          const burstX = 36 + Math.random() * Math.max(60, width - 72);
+          const burstVy = (210 + Math.random() * 55) * speedScale;
+          addFloatingText('⚡ RAFALE', Math.min(width - 70, Math.max(70, burstX)), 82, '#ff6b6b');
+
+          for (let step = 0; step < 3; step++) {
+            scheduleManagedTimeout(() => {
+              if (gameState !== 'playing' || activeSession !== sessionId) return;
+              addSingleShuriken(burstX, -28, 0, burstVy, 15, (step % 2 === 0 ? 1 : -1) * 11);
+            }, step * 210, activeSession);
+          }
         }
       }
 
@@ -1309,10 +1423,10 @@
 
         spawnTimer -= dt;
         if (spawnTimer <= 0) {
-          spawnProjectile();
-          const minInterval = 0.22;
-          const baseInterval = 0.92;
-          spawnTimer = Math.max(minInterval, baseInterval / Math.pow(difficulty, 0.72));
+          spawnAttackPattern(sessionId);
+          const minInterval = 0.34;
+          const baseInterval = 1.05;
+          spawnTimer = Math.max(minInterval, baseInterval / Math.pow(difficulty, 0.65));
         }
 
         powerupTimer -= dt;
@@ -1331,6 +1445,7 @@
 
           if (pr.x < pr.radius || pr.x > width - pr.radius) {
             pr.vx *= -1;
+            pr.x = Math.max(pr.radius, Math.min(width - pr.radius, pr.x));
           }
 
           const dx = pr.x - player.x;
@@ -1376,7 +1491,8 @@
             }
           }
 
-          if (pr.y - pr.radius > height + 20) {
+          const outOfBounds = pr.y - pr.radius > height + 28 || pr.x < -70 || pr.x > width + 70;
+          if (outOfBounds) {
             dodgedCount += 1 * multiplier;
             projectiles.splice(i, 1);
           }
@@ -1854,10 +1970,20 @@
         ctx.restore();
       }
 
-      // --- BOUCLE PRINCIPALE PROTÉGÉE ---
+      // --- BOUCLE PRINCIPALE PROTÉGÉE + CALCUL FPS (~2x / SECONDE) ---
       function loop(now) {
-        const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000 || 0));
+        const rawDelta = Math.max(0, (now - lastTime) / 1000 || 0);
+        const dt = Math.min(0.05, rawDelta);
         lastTime = now;
+
+        fpsFrames += 1;
+        fpsAccumTime += rawDelta;
+        if (fpsAccumTime >= 0.5) {
+          currentFps = Math.max(1, Math.round(fpsFrames / fpsAccumTime));
+          fpsDisplay.textContent = `${currentFps} FPS`;
+          fpsFrames = 0;
+          fpsAccumTime = 0;
+        }
 
         try {
           update(dt);
