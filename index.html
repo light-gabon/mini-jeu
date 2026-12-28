@@ -160,13 +160,32 @@
       transition: transform 0.15s ease, background 0.2s ease;
     }
 
-    #pauseBtn:hover {
+    #pauseBtn:hover,
+    .sound-btn:hover {
       background: rgba(152, 245, 160, 0.18);
       transform: scale(1.06);
     }
 
-    #pauseBtn:active {
+    #pauseBtn:active,
+    .sound-btn:active {
       transform: scale(0.95);
+    }
+
+    .sound-btn {
+      pointer-events: auto;
+      background: rgba(10, 4, 18, 0.72);
+      color: var(--accent);
+      border: 1px solid rgba(152, 245, 160, 0.45);
+      border-radius: 10px;
+      width: 44px;
+      height: 44px;
+      font-size: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+      transition: transform 0.15s ease, background 0.2s ease;
     }
 
     /* Badges des bonus actifs */
@@ -356,6 +375,7 @@
 <body>
   <div id="game-container">
     <canvas id="gameCanvas"></canvas>
+    <audio id="backgroundMusic" src="musique.mp3" loop preload="none"></audio>
 
     <!-- HUD en temps réel -->
     <div id="hud">
@@ -393,6 +413,7 @@
             <div class="stat-label">Esquives</div>
             <div class="stat-value" id="dodgedDisplay">0</div>
           </div>
+          <button id="soundBtn" class="sound-btn" title="Couper la musique" aria-label="Couper la musique">🔊</button>
           <button id="pauseBtn" title="Pause (P)" aria-label="Mettre en pause">⏸️</button>
         </div>
       </div>
@@ -494,6 +515,63 @@
       const restartBtn = document.getElementById('restartBtn');
       const pauseBtn = document.getElementById('pauseBtn');
       const resumeBtn = document.getElementById('resumeBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const backgroundMusic = document.getElementById('backgroundMusic');
+
+      // --- MUSIQUE DE FOND ---
+      // Le navigateur ne lance la musique qu'après une interaction utilisateur.
+      let musicEnabled = true;
+      try {
+        const savedMusicSetting = localStorage.getItem('ninjaEsquiveMusicEnabled');
+        if (savedMusicSetting !== null) musicEnabled = savedMusicSetting === 'true';
+      } catch (_) {
+        // Le jeu fonctionne même si localStorage est indisponible.
+      }
+
+      backgroundMusic.volume = 0.22;
+
+      function updateSoundButton() {
+        soundBtn.textContent = musicEnabled ? '🔊' : '🔇';
+        soundBtn.title = musicEnabled ? 'Couper la musique' : 'Activer la musique';
+        soundBtn.setAttribute('aria-label', musicEnabled ? 'Couper la musique' : 'Activer la musique');
+      }
+
+      function startBackgroundMusic(resetPosition = false) {
+        if (!musicEnabled || gameState !== 'playing') return;
+        if (resetPosition) {
+          try { backgroundMusic.currentTime = 0; } catch (_) {}
+        }
+        const playPromise = backgroundMusic.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            // Un refus du navigateur n'interrompt jamais le jeu.
+          });
+        }
+      }
+
+      function stopBackgroundMusic(resetPosition = false) {
+        backgroundMusic.pause();
+        if (resetPosition) {
+          try { backgroundMusic.currentTime = 0; } catch (_) {}
+        }
+      }
+
+      function setMusicEnabled(enabled) {
+        musicEnabled = Boolean(enabled);
+        try {
+          localStorage.setItem('ninjaEsquiveMusicEnabled', String(musicEnabled));
+        } catch (_) {
+          // La préférence reste valable pendant cette session.
+        }
+        updateSoundButton();
+        if (musicEnabled && gameState === 'playing') {
+          startBackgroundMusic();
+        } else if (!musicEnabled) {
+          stopBackgroundMusic();
+        }
+      }
+
+      updateSoundButton();
 
       // --- ÉTAT DU JEU ---
       let width = 800;
@@ -856,6 +934,7 @@
           keys.left = keys.right = false;
           touchActive = false;
           gameState = 'paused';
+          stopBackgroundMusic();
           pauseScreen.classList.remove('hidden');
           pauseBtn.textContent = '▶️';
         } else if (gameState === 'paused') {
@@ -865,6 +944,7 @@
           keys.left = keys.right = false;
           touchActive = false;
           lastTime = performance.now();
+          startBackgroundMusic();
         }
       }
 
@@ -923,6 +1003,7 @@
 
       pauseBtn.addEventListener('click', togglePause);
       resumeBtn.addEventListener('click', togglePause);
+      soundBtn.addEventListener('click', () => setMusicEnabled(!musicEnabled));
 
       // --- GESTION DU JEU ---
       function startGame() {
@@ -953,6 +1034,7 @@
         gameOverScreen.classList.add('hidden');
         pauseBtn.textContent = '⏸️';
         hud.classList.add('active');
+        startBackgroundMusic(true);
 
         storyBanner.classList.add('show');
         scheduleManagedTimeout(() => {
@@ -967,6 +1049,7 @@
       function triggerGameOver() {
         clearManagedTimers();
         gameState = 'gameover';
+        stopBackgroundMusic(true);
         keys.left = keys.right = false;
         touchActive = false;
         screenShake = 14;
@@ -1068,6 +1151,7 @@
           buffs.waveTimer = 3.0;
           screenShake = 10;
           spawnRing(player.x, player.y - 12, 16, Math.max(width, height) * 0.75, '#ff6b6b', 0.45, 4);
+          spawnBurst(player.x, player.y - 12, '#ff6b6b', 22);
           // Détruit immédiatement tous les obstacles présents à l'écran
           for (const pr of projectiles) {
             spawnBurst(pr.x, pr.y, '#ff6b6b', 8);
@@ -1829,6 +1913,7 @@
 
       window.addEventListener('pagehide', () => {
         loopRunning = false;
+        stopBackgroundMusic();
         if (animationFrameId) cancelAnimationFrame(animationFrameId);
         clearManagedTimers();
       });
