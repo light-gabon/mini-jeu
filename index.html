@@ -11,7 +11,7 @@
       --bg-bottom: #050208;
       --accent: #98f5a0;
       --accent-glow: rgba(152, 245, 160, 0.45);
-      --panel-bg: rgba(18, 8, 32, 0.82);
+      --panel-bg: rgba(18, 8, 32, 0.86);
       --text-main: #f4f7f5;
       --text-muted: #b3a4c9;
     }
@@ -23,6 +23,12 @@
       user-select: none;
       -webkit-user-select: none;
       touch-action: none;
+    }
+
+    input {
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: auto;
     }
 
     body {
@@ -233,7 +239,7 @@
       transform: translate(-50%, 0);
     }
 
-    /* Écrans superposés (Accueil, Pause & Game Over) */
+    /* Écrans superposés (Accueil, Pause, Classement & Game Over) */
     .overlay {
       position: absolute;
       inset: 0;
@@ -241,8 +247,8 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      padding: 24px;
-      background: radial-gradient(circle at center, rgba(26, 11, 46, 0.55) 0%, rgba(5, 2, 8, 0.88) 100%);
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(26, 11, 46, 0.55) 0%, rgba(5, 2, 8, 0.9) 100%);
       backdrop-filter: blur(5px);
       z-index: 10;
       transition: opacity 0.3s ease, visibility 0.3s ease;
@@ -258,15 +264,17 @@
       background: var(--panel-bg);
       border: 1px solid rgba(152, 245, 160, 0.35);
       border-radius: 18px;
-      padding: 36px 28px;
+      padding: 32px 24px;
       text-align: center;
       max-width: 440px;
       width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
       box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), 0 0 30px rgba(152, 245, 160, 0.08);
     }
 
     h1 {
-      font-size: clamp(30px, 6vw, 44px);
+      font-size: clamp(28px, 6vw, 42px);
       letter-spacing: 3px;
       text-transform: uppercase;
       margin-bottom: 10px;
@@ -282,7 +290,7 @@
       font-size: 14px;
       color: var(--text-muted);
       line-height: 1.5;
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
 
     .instructions {
@@ -293,7 +301,7 @@
       text-align: left;
       font-size: 13.5px;
       color: #e4dff0;
-      margin-bottom: 26px;
+      margin-bottom: 22px;
       line-height: 1.6;
     }
 
@@ -301,43 +309,74 @@
       color: var(--accent);
     }
 
+    .btn-group {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
     .btn {
       background: var(--accent);
       color: #0d0618;
       border: none;
-      padding: 14px 38px;
-      font-size: 17px;
+      padding: 13px 32px;
+      font-size: 16px;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 2px;
+      letter-spacing: 1.8px;
       border-radius: 50px;
       cursor: pointer;
       box-shadow: 0 0 22px var(--accent-glow);
       transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
 
-    .btn:hover {
+    .btn:hover:not(:disabled) {
       transform: translateY(-2px) scale(1.03);
       box-shadow: 0 0 30px rgba(152, 245, 160, 0.75);
     }
 
-    .btn:active {
+    .btn:active:not(:disabled) {
       transform: translateY(1px) scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .btn-secondary {
+      background: rgba(152, 245, 160, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(152, 245, 160, 0.55);
+      box-shadow: none;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(152, 245, 160, 0.22);
+      box-shadow: 0 0 18px rgba(152, 245, 160, 0.35);
+    }
+
+    .btn-sm {
+      padding: 10px 18px;
+      font-size: 13px;
+      letter-spacing: 1.2px;
     }
 
     /* Résultats Game Over */
     .results-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin: 22px 0 28px;
+      gap: 10px;
+      margin: 16px 0 18px;
     }
 
     .result-item {
       background: rgba(5, 2, 8, 0.6);
       border: 1px solid rgba(152, 245, 160, 0.2);
       border-radius: 10px;
-      padding: 12px;
+      padding: 10px;
     }
 
     .result-item.best {
@@ -346,24 +385,152 @@
     }
 
     .result-label {
-      font-size: 11px;
+      font-size: 10.5px;
       text-transform: uppercase;
       letter-spacing: 1px;
       color: var(--text-muted);
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     .result-val {
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 700;
       color: var(--accent);
     }
 
+    /* Envoi du score en ligne (Game Over) */
+    .score-submit-box {
+      background: rgba(5, 2, 8, 0.58);
+      border: 1px solid rgba(152, 245, 160, 0.3);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 18px;
+    }
+
+    .score-submit-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .score-submit-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #pseudoInput {
+      flex: 1;
+      min-width: 0;
+      background: rgba(26, 11, 46, 0.85);
+      border: 1px solid rgba(152, 245, 160, 0.45);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    #pseudoInput:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    #submitStatus {
+      margin-top: 8px;
+      font-size: 12px;
+      min-height: 16px;
+      color: var(--accent);
+    }
+
+    #submitStatus.error {
+      color: #ff8c9e;
+    }
+
+    /* Tableau de classement Top 10 */
+    .leaderboard-list {
+      list-style: none;
+      margin: 14px 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .leaderboard-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(5, 2, 8, 0.6);
+      border: 1px solid rgba(152, 245, 160, 0.2);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 14px;
+    }
+
+    .leaderboard-item.top-1 {
+      border-color: #ffd166;
+      background: rgba(255, 209, 102, 0.1);
+    }
+
+    .leaderboard-item.top-2 {
+      border-color: #cfd8dc;
+      background: rgba(207, 216, 220, 0.08);
+    }
+
+    .leaderboard-item.top-3 {
+      border-color: #e6a972;
+      background: rgba(230, 169, 114, 0.08);
+    }
+
+    .lb-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .lb-rank {
+      font-weight: 800;
+      color: var(--accent);
+      width: 24px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lb-name {
+      color: var(--text-main);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 200px;
+    }
+
+    .lb-score {
+      color: var(--accent);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lb-message {
+      font-size: 13px;
+      color: var(--text-muted);
+      padding: 18px 8px;
+      text-align: center;
+    }
+
     @media (max-width: 480px) {
-      .card { padding: 28px 20px; }
+      .card { padding: 24px 16px; }
       .stat-value { font-size: 18px; }
       .stat-box { padding: 6px 10px; }
       #active-buffs { max-width: 190px; }
+      .score-submit-row { flex-direction: column; align-items: stretch; }
+      .lb-name { max-width: 145px; }
     }
   </style>
 </head>
@@ -432,7 +599,25 @@
           <strong>Mobile :</strong> Glisse pour bouger, <strong>touche l'écran</strong> pour sauter (max 2x).<br />
           <strong>Bonus :</strong> Bouclier, Sablier (ralenti), Étoile (x2), Aimant (attire les bonus), Vague de lames (détruit tout), Soin (+1 vie).
         </div>
-        <button id="startBtn" class="btn">Jouer</button>
+        <div class="btn-group">
+          <button id="startBtn" class="btn">Jouer</button>
+          <button id="leaderboardBtn" class="btn btn-secondary btn-sm">🏆 Top 10</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Écran Classement Top 10 -->
+    <div id="leaderboardScreen" class="overlay hidden">
+      <div class="card">
+        <h1 style="font-size: 28px;">Top <span>10</span></h1>
+        <p class="subtitle" style="margin-bottom: 10px;">Meilleurs temps de survie en ligne</p>
+        <ul id="leaderboardList" class="leaderboard-list">
+          <li class="lb-message">Chargement du classement...</li>
+        </ul>
+        <div class="btn-group">
+          <button id="refreshLeaderboardBtn" class="btn btn-secondary btn-sm">Actualiser</button>
+          <button id="closeLeaderboardBtn" class="btn btn-sm">Fermer</button>
+        </div>
       </div>
     </div>
 
@@ -468,19 +653,39 @@
             <div class="result-val" id="bestDodged">0</div>
           </div>
         </div>
-        <button id="restartBtn" class="btn">Rejouer</button>
+
+        <div class="score-submit-box">
+          <div class="score-submit-label">Enregistrer ton temps dans le Top 10</div>
+          <div class="score-submit-row">
+            <input id="pseudoInput" type="text" maxlength="12" placeholder="Ton pseudo" autocomplete="off" />
+            <button id="submitScoreBtn" class="btn btn-sm">Envoyer</button>
+          </div>
+          <div id="submitStatus"></div>
+        </div>
+
+        <div class="btn-group">
+          <button id="restartBtn" class="btn">Rejouer</button>
+          <button id="gameOverLeaderboardBtn" class="btn btn-secondary btn-sm">🏆 Top 10</button>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
     (() => {
+      // --- CONFIGURATION FIREBASE REST API ---
+      const FIREBASE_DB_URL = 'https://ninja-esquive-default-rtdb.firebaseio.com';
+      const LEADERBOARD_ENDPOINT = `${FIREBASE_DB_URL}/leaderboard.json`;
+      let scoreSubmittedThisRound = false;
+      let lastRoundScore = 0;
+
       // --- RÉFÉRENCES DOM & CANVAS ---
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
       const container = document.getElementById('game-container');
 
       const startScreen = document.getElementById('startScreen');
+      const leaderboardScreen = document.getElementById('leaderboardScreen');
       const pauseScreen = document.getElementById('pauseScreen');
       const gameOverScreen = document.getElementById('gameOverScreen');
       const hud = document.getElementById('hud');
@@ -496,6 +701,16 @@
       const finalDodgedEl = document.getElementById('finalDodged');
       const bestTimeEl = document.getElementById('bestTime');
       const bestDodgedEl = document.getElementById('bestDodged');
+
+      const pseudoInput = document.getElementById('pseudoInput');
+      const submitScoreBtn = document.getElementById('submitScoreBtn');
+      const submitStatus = document.getElementById('submitStatus');
+      const leaderboardList = document.getElementById('leaderboardList');
+
+      const leaderboardBtn = document.getElementById('leaderboardBtn');
+      const gameOverLeaderboardBtn = document.getElementById('gameOverLeaderboardBtn');
+      const refreshLeaderboardBtn = document.getElementById('refreshLeaderboardBtn');
+      const closeLeaderboardBtn = document.getElementById('closeLeaderboardBtn');
 
       const badgeShield = document.getElementById('badge-shield');
       const badgeSlow = document.getElementById('badge-slow');
@@ -514,6 +729,134 @@
       const resumeBtn = document.getElementById('resumeBtn');
       const soundBtn = document.getElementById('soundBtn');
       const backgroundMusic = document.getElementById('backgroundMusic');
+
+      // Charge le dernier pseudo utilisé si disponible
+      try {
+        const savedPseudo = localStorage.getItem('ninjaEsquivePseudo');
+        if (savedPseudo) pseudoInput.value = savedPseudo.slice(0, 12);
+      } catch (_) {}
+
+      // --- FONCTIONS CLASSEMENT FIREBASE (REST) ---
+      async function fetchLeaderboard() {
+        leaderboardList.innerHTML = '<li class="lb-message">Chargement du classement...</li>';
+        try {
+          const response = await fetch(LEADERBOARD_ENDPOINT, { cache: 'no-store' });
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          const data = await response.json();
+
+          if (!data || typeof data !== 'object') {
+            leaderboardList.innerHTML = '<li class="lb-message">Aucun score enregistré pour le moment.</li>';
+            return;
+          }
+
+          const entries = Object.values(data)
+            .filter((item) => item && typeof item.pseudo === 'string' && Number.isFinite(Number(item.score)))
+            .map((item) => ({
+              pseudo: item.pseudo.trim().slice(0, 12) || 'Ninja',
+              score: Number(item.score)
+            }))
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 10);
+
+          if (entries.length === 0) {
+            leaderboardList.innerHTML = '<li class="lb-message">Aucun score enregistré pour le moment.</li>';
+            return;
+          }
+
+          leaderboardList.innerHTML = '';
+          entries.forEach((entry, index) => {
+            const li = document.createElement('li');
+            li.className = 'leaderboard-item';
+            if (index === 0) li.classList.add('top-1');
+            else if (index === 1) li.classList.add('top-2');
+            else if (index === 2) li.classList.add('top-3');
+
+            const left = document.createElement('div');
+            left.className = 'lb-left';
+
+            const rank = document.createElement('span');
+            rank.className = 'lb-rank';
+            rank.textContent = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : String(index + 1);
+
+            const name = document.createElement('span');
+            name.className = 'lb-name';
+            name.textContent = entry.pseudo;
+
+            const score = document.createElement('span');
+            score.className = 'lb-score';
+            score.textContent = `${entry.score.toFixed(1)}s`;
+
+            left.appendChild(rank);
+            left.appendChild(name);
+            li.appendChild(left);
+            li.appendChild(score);
+            leaderboardList.appendChild(li);
+          });
+        } catch (_) {
+          leaderboardList.innerHTML = '<li class="lb-message">Classement hors ligne. Tes records locaux restent sauvegardés.</li>';
+        }
+      }
+
+      async function submitScore() {
+        if (scoreSubmittedThisRound) return;
+
+        const cleanPseudo = pseudoInput.value.trim().slice(0, 12);
+        if (!cleanPseudo) {
+          submitStatus.textContent = 'Entre un pseudo (1 à 12 caractères).';
+          submitStatus.className = 'error';
+          pseudoInput.focus();
+          return;
+        }
+
+        try {
+          localStorage.setItem('ninjaEsquivePseudo', cleanPseudo);
+        } catch (_) {}
+
+        submitScoreBtn.disabled = true;
+        submitStatus.textContent = 'Envoi en cours...';
+        submitStatus.className = '';
+
+        try {
+          const response = await fetch(LEADERBOARD_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              pseudo: cleanPseudo,
+              score: Number(lastRoundScore.toFixed(1))
+            })
+          });
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+
+          scoreSubmittedThisRound = true;
+          submitStatus.textContent = 'Score enregistré dans le Top 10 !';
+          submitStatus.className = '';
+        } catch (_) {
+          submitScoreBtn.disabled = false;
+          submitStatus.textContent = 'Hors ligne : score non envoyé (record local gardé).';
+          submitStatus.className = 'error';
+        }
+      }
+
+      function openLeaderboard() {
+        leaderboardScreen.classList.remove('hidden');
+        fetchLeaderboard();
+      }
+
+      function closeLeaderboard() {
+        leaderboardScreen.classList.add('hidden');
+      }
+
+      leaderboardBtn.addEventListener('click', openLeaderboard);
+      gameOverLeaderboardBtn.addEventListener('click', openLeaderboard);
+      refreshLeaderboardBtn.addEventListener('click', fetchLeaderboard);
+      closeLeaderboardBtn.addEventListener('click', closeLeaderboard);
+      submitScoreBtn.addEventListener('click', submitScore);
+      pseudoInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitScore();
+        }
+      });
 
       // --- MUSIQUE DE FOND ---
       let musicEnabled = true;
@@ -985,6 +1328,8 @@
 
       // --- CONTRÔLES ---
       window.addEventListener('keydown', (e) => {
+        if (document.activeElement === pseudoInput) return;
+
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'q' || e.key === 'Q') {
           keys.left = true;
         }
@@ -1059,6 +1404,7 @@
         spawnTimer = 0.5;
         powerupTimer = 5.5;
         screenShake = 0;
+        scoreSubmittedThisRound = false;
         projectiles = [];
         powerups = [];
         particles.length = 0;
@@ -1072,6 +1418,7 @@
         initPlayer();
 
         startScreen.classList.add('hidden');
+        leaderboardScreen.classList.add('hidden');
         pauseScreen.classList.add('hidden');
         gameOverScreen.classList.add('hidden');
         pauseBtn.textContent = '⏸️';
@@ -1092,6 +1439,12 @@
         const activeSession = sessionId;
 
         gameState = 'gameover';
+        lastRoundScore = survivalTime;
+        scoreSubmittedThisRound = false;
+        submitScoreBtn.disabled = false;
+        submitStatus.textContent = '';
+        submitStatus.className = '';
+
         screenShake = 14;
         hud.classList.remove('active');
         pauseScreen.classList.add('hidden');
