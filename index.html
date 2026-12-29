@@ -59,7 +59,7 @@
       height: 100%;
     }
 
-    /* Interface en jeu (HUD) - bords arrondis et ombres plus douces */
+    /* Interface en jeu (HUD) */
     #hud {
       position: absolute;
       top: 16px;
@@ -129,7 +129,8 @@
     /* Vies (cœurs), Indicateur de sauts & Compteur FPS discret */
     #livesDisplay,
     #jumpsDisplay,
-    #fpsDisplay {
+    #fpsDisplay,
+    #levelDisplay {
       font-size: 15px;
       line-height: 1.2;
       background: rgba(14, 6, 26, 0.68);
@@ -144,7 +145,8 @@
       letter-spacing: 2px;
     }
 
-    #jumpsDisplay {
+    #jumpsDisplay,
+    #levelDisplay {
       color: var(--accent);
       font-weight: 700;
       font-size: 12px;
@@ -239,6 +241,35 @@
     #story-banner.show {
       opacity: 1;
       transform: translate(-50%, 0);
+    }
+
+    /* Notification "Niveau X" */
+    #level-banner {
+      position: absolute;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, 8px) scale(0.94);
+      padding: 10px 24px;
+      border-radius: 999px;
+      background: rgba(14, 6, 26, 0.76);
+      border: 1px solid rgba(152, 245, 160, 0.55);
+      color: var(--accent);
+      font-size: clamp(18px, 3.6vw, 26px);
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-shadow: 0 0 14px var(--accent-glow);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 20px rgba(152, 245, 160, 0.18);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      z-index: 7;
+      white-space: nowrap;
+    }
+
+    #level-banner.show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
     }
 
     /* Écrans superposés (Accueil, Pause, Classement & Game Over) */
@@ -551,6 +582,7 @@
         <div class="hud-status-row">
           <div id="livesDisplay" aria-label="Vies restantes">❤️❤️❤️</div>
           <div id="jumpsDisplay" aria-label="Sauts restants">Sauts: ●●</div>
+          <div id="levelDisplay" aria-label="Niveau actuel">Niveau 1</div>
         </div>
         <div id="active-buffs">
           <div id="badge-shield" class="buff-badge" style="color: #98f5a0; border-color: rgba(152, 245, 160, 0.55);">
@@ -589,17 +621,20 @@
       « La nuit tombe sur le village... Des assassins invisibles frappent depuis les ombres. Esquive leurs lames et survis jusqu'à l'aube. »
     </div>
 
+    <!-- Notification de changement de niveau -->
+    <div id="level-banner">Niveau 1</div>
+
     <!-- Écran d'accueil -->
     <div id="startScreen" class="overlay">
       <div class="card">
         <h1>Ninja <span>Esquive</span></h1>
         <p class="subtitle">
-          Traverse le village endormi sous la lune. Les ennemis tapis dans l'ombre lancent une pluie de shurikens sans relâche.
+          Traverse le village à travers l'aube, le jour, le crépuscule et la nuit. Les ennemis tapis dans l'ombre lancent des lames sans relâche.
         </p>
         <div class="instructions">
           <strong>PC :</strong> <strong>← / →</strong> (ou A/D) bouger, <strong>↑ / Espace</strong> sauter (<strong>double saut</strong>), <strong>P</strong> pause.<br />
           <strong>Mobile :</strong> Glisse pour bouger, <strong>touche l'écran</strong> pour sauter (max 2x).<br />
-          <strong>Bonus :</strong> Bouclier, Sablier (ralenti), Étoile (x2), Aimant (attire les bonus), Vague de lames (détruit tout), Soin (+1 vie).
+          <strong>Niveaux :</strong> Nouveau niveau toutes les <strong>30s</strong> (Aube → Jour → Crépuscule → Nuit → Nuit profonde).
         </div>
         <div class="btn-group">
           <button id="startBtn" class="btn">Jouer</button>
@@ -692,11 +727,13 @@
       const gameOverScreen = document.getElementById('gameOverScreen');
       const hud = document.getElementById('hud');
       const storyBanner = document.getElementById('story-banner');
+      const levelBanner = document.getElementById('level-banner');
 
       const timeDisplay = document.getElementById('timeDisplay');
       const dodgedDisplay = document.getElementById('dodgedDisplay');
       const livesDisplay = document.getElementById('livesDisplay');
       const jumpsDisplay = document.getElementById('jumpsDisplay');
+      const levelDisplay = document.getElementById('levelDisplay');
       const fpsDisplay = document.getElementById('fpsDisplay');
 
       const finalTimeEl = document.getElementById('finalTime');
@@ -732,7 +769,6 @@
       const soundBtn = document.getElementById('soundBtn');
       const backgroundMusic = document.getElementById('backgroundMusic');
 
-      // Charge le dernier pseudo utilisé si disponible
       try {
         const savedPseudo = localStorage.getItem('ninjaEsquivePseudo');
         if (savedPseudo) pseudoInput.value = savedPseudo.slice(0, 12);
@@ -909,6 +945,106 @@
       soundBtn.addEventListener('click', () => setMusicEnabled(!musicEnabled));
       updateSoundButton();
 
+      // --- 5 AMBIANCES JOUR / NUIT (CYCLE FLUIDE) ---
+      const AMBIANCES = [
+        {
+          id: 'dawn',
+          label: 'Aube',
+          skyTop: [255, 182, 193],     // #ffb6c1
+          skyBottom: [255, 217, 160],  // #ffd9a0
+          celestialType: 'sun',
+          celestialYRatio: 0.44,      // Monte à l'horizon
+          celestialColor: [255, 224, 168],
+          haloColor: [255, 188, 155],
+          cloudColor: [255, 196, 206],
+          cloudAlpha: 0.52,
+          starAlpha: 0.14,
+          starColor: [255, 240, 235],
+          lanternAlpha: 0.25,
+          pagodaColor: [38, 18, 46]
+        },
+        {
+          id: 'day',
+          label: 'Jour',
+          skyTop: [135, 206, 235],     // #87ceeb
+          skyBottom: [224, 240, 255],  // #e0f0ff
+          celestialType: 'sun',
+          celestialYRatio: 0.18,      // Soleil haut et lumineux
+          celestialColor: [255, 250, 224],
+          haloColor: [255, 245, 195],
+          cloudColor: [255, 255, 255],
+          cloudAlpha: 0.72,
+          starAlpha: 0.0,              // Pas d'étoiles en plein jour
+          starColor: [255, 255, 255],
+          lanternAlpha: 0.08,
+          pagodaColor: [24, 28, 48]
+        },
+        {
+          id: 'dusk',
+          label: 'Crépuscule',
+          skyTop: [139, 71, 137],      // #8b4789
+          skyBottom: [255, 140, 66],   // #ff8c42
+          celestialType: 'sun',
+          celestialYRatio: 0.48,      // Soleil qui descend
+          celestialColor: [255, 166, 94],
+          haloColor: [255, 125, 82],
+          cloudColor: [158, 92, 168],
+          cloudAlpha: 0.56,
+          starAlpha: 0.42,             // Premières étoiles
+          starColor: [245, 230, 255],
+          lanternAlpha: 0.55,
+          pagodaColor: [22, 10, 32]
+        },
+        {
+          id: 'night',
+          label: 'Nuit',
+          skyTop: [26, 11, 46],        // #1a0b2e
+          skyBottom: [5, 2, 8],        // #050208
+          celestialType: 'moon',
+          celestialYRatio: 0.2,
+          celestialColor: [232, 245, 236],
+          haloColor: [152, 245, 160],
+          cloudColor: [26, 12, 46],
+          cloudAlpha: 0.55,
+          starAlpha: 0.85,
+          starColor: [220, 240, 230],
+          lanternAlpha: 0.82,
+          pagodaColor: [9, 3, 18]
+        },
+        {
+          id: 'deep_night',
+          label: 'Nuit profonde',
+          skyTop: [10, 5, 21],         // #0a0515
+          skyBottom: [0, 0, 0],        // #000000
+          celestialType: 'moon',
+          celestialYRatio: 0.22,
+          celestialColor: [235, 92, 72], // Lune rouge/orange
+          haloColor: [220, 65, 55],
+          cloudColor: [18, 7, 28],
+          cloudAlpha: 0.62,
+          starAlpha: 0.92,
+          starColor: [255, 115, 105], // Étoiles rouges
+          lanternAlpha: 0.95,
+          pagodaColor: [5, 2, 10]
+        }
+      ];
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function lerpRgb(c1, c2, t) {
+        return [
+          Math.round(lerp(c1[0], c2[0], t)),
+          Math.round(lerp(c1[1], c2[1], t)),
+          Math.round(lerp(c1[2], c2[2], t))
+        ];
+      }
+
+      function rgbStr(rgb, alpha = 1) {
+        return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+      }
+
       // --- ÉTAT DU JEU ---
       let width = 800;
       let height = 600;
@@ -917,6 +1053,12 @@
       let gameState = 'menu'; // 'menu', 'playing', 'paused', 'gameover'
       let lastTime = 0;
       let survivalTime = 0;
+      let currentLevel = 1;
+      let ambientIndex = 3; // Commence sur NUIT (index 3) comme dans l'état actuel
+      let ambientBlendProgress = 1; // 0 -> 1 sur 2.5s lors d'un changement
+      let prevAmbiance = AMBIANCES[3];
+      let targetAmbiance = AMBIANCES[3];
+
       let dodgedCount = 0;
       let lives = 3;
       let difficulty = 1;
@@ -930,13 +1072,14 @@
       let fpsAccumTime = 0;
       let currentFps = 60;
 
-      // Dégradés mis en cache (créés uniquement lors du redimensionnement)
+      // Dégradés mis en cache
       const cachedGradients = {
         sky: null,
-        moonHalo: null,
-        moonGlowOuter: null,
+        celestialHalo: null,
+        celestialGlowOuter: null,
         kunaiNormal: null,
-        kunaiSlow: null
+        kunaiSlow: null,
+        lastKey: ''
       };
 
       // Meilleurs scores sauvegardés
@@ -1012,6 +1155,15 @@
         }, delay);
         managedTimers.add(timerId);
         return timerId;
+      }
+
+      function showLevelBanner(levelNum, activeSession = sessionId) {
+        levelDisplay.textContent = `Niveau ${levelNum}`;
+        levelBanner.textContent = `Niveau ${levelNum}`;
+        levelBanner.classList.add('show');
+        scheduleManagedTimeout(() => {
+          levelBanner.classList.remove('show');
+        }, 1800, activeSession);
       }
 
       // Joueur (Ninja)
@@ -1111,31 +1263,58 @@
         } catch (_) {}
       }
 
-      // --- CACHE DES DÉGRADÉS ---
-      function buildGradients() {
+      // --- CALCUL D'AMBIANCE INTERPOLÉE ---
+      function getBlendedAmbiance() {
+        const t = Math.min(1, Math.max(0, ambientBlendProgress));
+        // Ease in-out fluide
+        const smooth = t * t * (3 - 2 * t);
+        const a = prevAmbiance;
+        const b = targetAmbiance;
+
+        return {
+          skyTop: lerpRgb(a.skyTop, b.skyTop, smooth),
+          skyBottom: lerpRgb(a.skyBottom, b.skyBottom, smooth),
+          celestialYRatio: lerp(a.celestialYRatio, b.celestialYRatio, smooth),
+          celestialColor: lerpRgb(a.celestialColor, b.celestialColor, smooth),
+          haloColor: lerpRgb(a.haloColor, b.haloColor, smooth),
+          cloudColor: lerpRgb(a.cloudColor, b.cloudColor, smooth),
+          cloudAlpha: lerp(a.cloudAlpha, b.cloudAlpha, smooth),
+          starAlpha: lerp(a.starAlpha, b.starAlpha, smooth),
+          starColor: lerpRgb(a.starColor, b.starColor, smooth),
+          lanternAlpha: lerp(a.lanternAlpha, b.lanternAlpha, smooth),
+          pagodaColor: lerpRgb(a.pagodaColor, b.pagodaColor, smooth),
+          isMoon: smooth >= 0.5 ? b.celestialType === 'moon' : a.celestialType === 'moon',
+          isDeepNight: b.id === 'deep_night' && smooth > 0.5
+        };
+      }
+
+      function updateGradientsForState(amb) {
+        const celX = width * 0.78;
+        const celY = height * amb.celestialYRatio;
+        const celR = Math.min(52, width * 0.09);
+
+        const key = `${width}x${height}|${amb.skyTop.join(',')}|${amb.skyBottom.join(',')}|${Math.round(celY)}|${amb.haloColor.join(',')}`;
+        if (cachedGradients.lastKey === key && cachedGradients.sky) return;
+        cachedGradients.lastKey = key;
+
         const sky = ctx.createLinearGradient(0, 0, 0, height);
-        sky.addColorStop(0, '#1a0b2e');
-        sky.addColorStop(0.6, '#0d051a');
-        sky.addColorStop(1, '#040108');
+        sky.addColorStop(0, rgbStr(amb.skyTop, 1));
+        sky.addColorStop(0.62, rgbStr(lerpRgb(amb.skyTop, amb.skyBottom, 0.55), 1));
+        sky.addColorStop(1, rgbStr(amb.skyBottom, 1));
         cachedGradients.sky = sky;
 
-        const moonX = width * 0.78;
-        const moonY = height * 0.2;
-        const moonR = Math.min(52, width * 0.09);
+        const halo = ctx.createRadialGradient(celX, celY, celR * 0.45, celX, celY, celR * 4.2);
+        halo.addColorStop(0, rgbStr(amb.haloColor, 0.42));
+        halo.addColorStop(0.3, rgbStr(amb.haloColor, 0.2));
+        halo.addColorStop(0.65, rgbStr(amb.haloColor, 0.08));
+        halo.addColorStop(1, rgbStr(amb.haloColor, 0));
+        cachedGradients.celestialHalo = halo;
 
-        // Halo plus fort et plus étendu autour de la lune
-        const halo = ctx.createRadialGradient(moonX, moonY, moonR * 0.45, moonX, moonY, moonR * 4.2);
-        halo.addColorStop(0, 'rgba(152, 245, 160, 0.42)');
-        halo.addColorStop(0.28, 'rgba(152, 245, 160, 0.2)');
-        halo.addColorStop(0.6, 'rgba(110, 75, 165, 0.1)');
-        halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        cachedGradients.moonHalo = halo;
-
-        const glowOuter = ctx.createRadialGradient(moonX, moonY, moonR * 0.85, moonX, moonY, moonR * 1.9);
-        glowOuter.addColorStop(0, 'rgba(232, 255, 240, 0.45)');
-        glowOuter.addColorStop(0.5, 'rgba(152, 245, 160, 0.22)');
-        glowOuter.addColorStop(1, 'rgba(152, 245, 160, 0)');
-        cachedGradients.moonGlowOuter = glowOuter;
+        const glowOuter = ctx.createRadialGradient(celX, celY, celR * 0.85, celX, celY, celR * 1.9);
+        glowOuter.addColorStop(0, rgbStr(amb.celestialColor, 0.45));
+        glowOuter.addColorStop(0.5, rgbStr(amb.haloColor, 0.22));
+        glowOuter.addColorStop(1, rgbStr(amb.haloColor, 0));
+        cachedGradients.celestialGlowOuter = glowOuter;
 
         const trailNormal = ctx.createLinearGradient(0, 0, 0, -42);
         trailNormal.addColorStop(0, 'rgba(152, 245, 160, 0.5)');
@@ -1159,7 +1338,8 @@
         canvas.height = Math.floor(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        buildGradients();
+        cachedGradients.lastKey = '';
+        updateGradientsForState(getBlendedAmbiance());
 
         player.groundY = height - 78;
         if (!player.isJumping) {
@@ -1459,6 +1639,13 @@
 
         gameState = 'playing';
         survivalTime = 0;
+        currentLevel = 1;
+        ambientIndex = 3; // Niveau 1 démarre sur NUIT
+        prevAmbiance = AMBIANCES[3];
+        targetAmbiance = AMBIANCES[3];
+        ambientBlendProgress = 1;
+        levelDisplay.textContent = 'Niveau 1';
+
         dodgedCount = 0;
         lives = 3;
         difficulty = 1;
@@ -1483,6 +1670,7 @@
         leaderboardScreen.classList.add('hidden');
         pauseScreen.classList.add('hidden');
         gameOverScreen.classList.add('hidden');
+        levelBanner.classList.remove('show');
         pauseBtn.textContent = '⏸️';
         hud.classList.add('active');
 
@@ -1509,6 +1697,7 @@
 
         screenShake = 14;
         hud.classList.remove('active');
+        levelBanner.classList.remove('show');
         pauseScreen.classList.add('hidden');
         pauseBtn.textContent = '⏸️';
         stopBackgroundMusic();
@@ -1639,13 +1828,17 @@
       function update(dt) {
         if (gameState === 'paused') return;
 
+        // Transition fluide sur 2.5 secondes entre les ambiances
+        if (ambientBlendProgress < 1) {
+          ambientBlendProgress = Math.min(1, ambientBlendProgress + dt / 2.5);
+        }
+
         for (let i = 0; i < clouds.length; i++) {
           const c = clouds[i];
           c.x += c.speed * dt;
           if (c.x - c.w > width) c.x = -c.w;
         }
 
-        // Étoiles filantes plus fréquentes : une toutes les 3 à 5 secondes
         shootingStarTimer -= dt;
         if (shootingStarTimer <= 0) {
           spawnShootingStar();
@@ -1660,7 +1853,6 @@
           if (ss.life <= 0) shootingStars.splice(i, 1);
         }
 
-        // Pétales flottants
         for (let i = 0; i < petals.length; i++) {
           const pt = petals[i];
           pt.swayPhase += dt * 2.2;
@@ -1719,7 +1911,20 @@
         updateBuffHUD();
 
         survivalTime += dt * multiplier;
-        difficulty = 1 + survivalTime * 0.085;
+
+        // Progression des niveaux toutes les 30 secondes
+        const nextLevel = Math.floor(survivalTime / 30) + 1;
+        if (nextLevel > currentLevel) {
+          currentLevel = nextLevel;
+          prevAmbiance = getBlendedAmbiance();
+          ambientIndex = (ambientIndex + 1) % AMBIANCES.length;
+          targetAmbiance = AMBIANCES[ambientIndex];
+          ambientBlendProgress = 0;
+          showLevelBanner(currentLevel, sessionId);
+        }
+
+        // La difficulté augmente avec le temps et avec le niveau
+        difficulty = 1 + survivalTime * 0.085 + (currentLevel - 1) * 0.28;
 
         timeDisplay.textContent = `${survivalTime.toFixed(1)}s`;
         dodgedDisplay.textContent = dodgedCount;
@@ -1755,7 +1960,6 @@
           player.facing = player.vx > 0 ? 1 : -1;
         }
 
-        // Traînée de mouvement renforcée quand le ninja se déplace rapidement
         const speedAbs = Math.abs(player.vx);
         player.trailTimer -= dt;
         if ((speedAbs > 140 || (player.isJumping && Math.abs(player.vy) > 180)) && player.trailTimer <= 0) {
@@ -1790,9 +1994,9 @@
         spawnTimer -= dt;
         if (spawnTimer <= 0) {
           spawnProjectile();
-          const minInterval = 0.22;
+          const minInterval = 0.2;
           const baseInterval = 0.92;
-          spawnTimer = Math.max(minInterval, baseInterval / Math.pow(difficulty, 0.72));
+          spawnTimer = Math.max(minInterval, baseInterval / Math.pow(difficulty, 0.75));
         }
 
         powerupTimer -= dt;
@@ -1899,117 +2103,121 @@
 
       // --- RENDU GRAPHIQUE ---
       function drawBackground() {
+        const amb = getBlendedAmbiance();
+        updateGradientsForState(amb);
+
         if (cachedGradients.sky) {
           ctx.fillStyle = cachedGradients.sky;
           ctx.fillRect(0, 0, width, height);
         }
 
         const now = performance.now() * 0.001;
-        for (let i = 0; i < stars.length; i++) {
-          const s = stars[i];
-          const twinkle = 0.55 + Math.sin(now * s.speed + s.x) * 0.45;
-          ctx.fillStyle = `rgba(220, 240, 230, ${s.alpha * twinkle})`;
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
-          ctx.fill();
+        if (amb.starAlpha > 0.01) {
+          for (let i = 0; i < stars.length; i++) {
+            const s = stars[i];
+            const twinkle = 0.55 + Math.sin(now * s.speed + s.x) * 0.45;
+            ctx.fillStyle = rgbStr(amb.starColor, s.alpha * twinkle * amb.starAlpha);
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
 
         // Étoiles filantes
-        for (let i = 0; i < shootingStars.length; i++) {
-          const ss = shootingStars[i];
-          const alpha = Math.max(0, ss.life / ss.maxLife);
-          const norm = Math.hypot(ss.vx, ss.vy) || 1;
-          const tx = ss.x - (ss.vx / norm) * ss.length;
-          const ty = ss.y - (ss.vy / norm) * ss.length;
+        if (amb.starAlpha > 0.05) {
+          for (let i = 0; i < shootingStars.length; i++) {
+            const ss = shootingStars[i];
+            const alpha = Math.max(0, ss.life / ss.maxLife) * amb.starAlpha;
+            const norm = Math.hypot(ss.vx, ss.vy) || 1;
+            const tx = ss.x - (ss.vx / norm) * ss.length;
+            const ty = ss.y - (ss.vy / norm) * ss.length;
 
-          const grad = ctx.createLinearGradient(ss.x, ss.y, tx, ty);
-          grad.addColorStop(0, `rgba(232, 255, 240, ${alpha})`);
-          grad.addColorStop(0.3, `rgba(152, 245, 160, ${alpha * 0.65})`);
-          grad.addColorStop(1, 'rgba(152, 245, 160, 0)');
+            const grad = ctx.createLinearGradient(ss.x, ss.y, tx, ty);
+            grad.addColorStop(0, rgbStr(amb.starColor, alpha));
+            grad.addColorStop(0.35, rgbStr(amb.haloColor, alpha * 0.65));
+            grad.addColorStop(1, rgbStr(amb.haloColor, 0));
 
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 2.2;
-          ctx.lineCap = 'round';
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(ss.x, ss.y);
+            ctx.lineTo(tx, ty);
+            ctx.stroke();
+
+            ctx.fillStyle = rgbStr(amb.starColor, alpha);
+            ctx.beginPath();
+            ctx.arc(ss.x, ss.y, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Astre (Soleil ou Lune)
+        const celX = width * 0.78;
+        const celY = height * amb.celestialYRatio;
+        const celR = Math.min(52, width * 0.09);
+
+        if (cachedGradients.celestialHalo) {
+          ctx.fillStyle = cachedGradients.celestialHalo;
           ctx.beginPath();
-          ctx.moveTo(ss.x, ss.y);
-          ctx.lineTo(tx, ty);
-          ctx.stroke();
-
-          ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
-          ctx.beginPath();
-          ctx.arc(ss.x, ss.y, 1.8, 0, Math.PI * 2);
+          ctx.arc(celX, celY, celR * 4.2, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Lune avec halo plus fort et cratères détaillés
-        const moonX = width * 0.78;
-        const moonY = height * 0.2;
-        const moonR = Math.min(52, width * 0.09);
-
-        if (cachedGradients.moonHalo) {
-          ctx.fillStyle = cachedGradients.moonHalo;
+        if (cachedGradients.celestialGlowOuter) {
+          ctx.fillStyle = cachedGradients.celestialGlowOuter;
           ctx.beginPath();
-          ctx.arc(moonX, moonY, moonR * 4.2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        if (cachedGradients.moonGlowOuter) {
-          ctx.fillStyle = cachedGradients.moonGlowOuter;
-          ctx.beginPath();
-          ctx.arc(moonX, moonY, moonR * 1.9, 0, Math.PI * 2);
+          ctx.arc(celX, celY, celR * 1.9, 0, Math.PI * 2);
           ctx.fill();
         }
 
         ctx.save();
-        ctx.fillStyle = '#e8f5ec';
-        ctx.shadowColor = 'rgba(152, 245, 160, 0.55)';
-        ctx.shadowBlur = 26;
+        ctx.fillStyle = rgbStr(amb.celestialColor, 1);
+        ctx.shadowColor = rgbStr(amb.haloColor, 0.58);
+        ctx.shadowBlur = amb.isMoon ? 26 : 32;
         ctx.beginPath();
-        ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+        ctx.arc(celX, celY, celR, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        // Cratères lunaires détaillés
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
-        ctx.clip();
-
-        const craters = [
-          { dx: -0.32, dy: -0.22, r: 0.21, a: 0.16 },
-          { dx: 0.25, dy: -0.28, r: 0.14, a: 0.13 },
-          { dx: 0.18, dy: 0.24, r: 0.24, a: 0.15 },
-          { dx: -0.18, dy: 0.34, r: 0.11, a: 0.12 },
-          { dx: 0.42, dy: 0.02, r: 0.1, a: 0.12 },
-          { dx: -0.45, dy: 0.12, r: 0.12, a: 0.11 },
-          { dx: -0.02, dy: -0.04, r: 0.09, a: 0.1 }
-        ];
-        for (let i = 0; i < craters.length; i++) {
-          const cr = craters[i];
-          const cx = moonX + cr.dx * moonR;
-          const cy = moonY + cr.dy * moonR;
-          const crR = cr.r * moonR;
-
-          ctx.fillStyle = `rgba(26, 11, 46, ${cr.a})`;
+        // Cratères lunaires détaillés lorsque c'est la lune
+        if (amb.isMoon) {
+          ctx.save();
           ctx.beginPath();
-          ctx.arc(cx, cy, crR, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.arc(celX, celY, celR, 0, Math.PI * 2);
+          ctx.clip();
 
-          ctx.strokeStyle = `rgba(255, 255, 255, ${cr.a * 1.4})`;
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.arc(cx, cy, crR * 0.96, 0.3, Math.PI * 1.15);
-          ctx.stroke();
+          const craters = [
+            { dx: -0.32, dy: -0.22, r: 0.21, a: 0.17 },
+            { dx: 0.25, dy: -0.28, r: 0.14, a: 0.14 },
+            { dx: 0.18, dy: 0.24, r: 0.24, a: 0.16 },
+            { dx: -0.18, dy: 0.34, r: 0.11, a: 0.13 },
+            { dx: 0.42, dy: 0.02, r: 0.1, a: 0.12 },
+            { dx: -0.45, dy: 0.12, r: 0.12, a: 0.12 },
+            { dx: -0.02, dy: -0.04, r: 0.09, a: 0.11 }
+          ];
+          for (let i = 0; i < craters.length; i++) {
+            const cr = craters[i];
+            const cx = celX + cr.dx * celR;
+            const cy = celY + cr.dy * celR;
+            const crR = cr.r * celR;
 
-          ctx.fillStyle = `rgba(26, 11, 46, ${cr.a * 0.7})`;
-          ctx.beginPath();
-          ctx.arc(cx - crR * 0.18, cy - crR * 0.16, crR * 0.55, 0, Math.PI * 2);
-          ctx.fill();
+            ctx.fillStyle = `rgba(26, 11, 46, ${cr.a})`;
+            ctx.beginPath();
+            ctx.arc(cx, cy, crR, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = `rgba(255, 255, 255, ${cr.a * 1.4})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, crR * 0.96, 0.3, Math.PI * 1.15);
+            ctx.stroke();
+          }
+          ctx.restore();
         }
-        ctx.restore();
 
         // Nuages
-        ctx.fillStyle = 'rgba(26, 12, 46, 0.55)';
+        ctx.fillStyle = rgbStr(amb.cloudColor, amb.cloudAlpha);
         for (let i = 0; i < clouds.length; i++) {
           const c = clouds[i];
           ctx.beginPath();
@@ -2018,8 +2226,8 @@
           ctx.fill();
         }
 
-        // Pagodes (silhouette du village)
-        ctx.fillStyle = '#090312';
+        // Pagodes en silhouette
+        ctx.fillStyle = rgbStr(amb.pagodaColor, 1);
         ctx.beginPath();
         ctx.moveTo(0, height);
         const step = width / 6;
@@ -2034,20 +2242,23 @@
         ctx.closePath();
         ctx.fill();
 
-        // Lanternes vert menthe douces
+        // Lanternes
         for (let i = 0; i < lanterns.length; i++) {
           const lt = lanterns[i];
           const pulse = 0.75 + Math.sin(now * 2.2 + lt.phase) * 0.25;
-          ctx.save();
-          ctx.fillStyle = `rgba(152, 245, 160, ${0.14 * pulse})`;
-          ctx.beginPath();
-          ctx.arc(lt.x, lt.y, 18, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = `rgba(152, 245, 160, ${0.72 * pulse})`;
-          ctx.beginPath();
-          ctx.roundRect(lt.x - 4, lt.y - 6, 8, 12, 3);
-          ctx.fill();
-          ctx.restore();
+          const a = amb.lanternAlpha * pulse;
+          if (a > 0.02) {
+            ctx.save();
+            ctx.fillStyle = `rgba(152, 245, 160, ${0.18 * a})`;
+            ctx.beginPath();
+            ctx.arc(lt.x, lt.y, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = `rgba(152, 245, 160, ${0.88 * a})`;
+            ctx.beginPath();
+            ctx.roundRect(lt.x - 4, lt.y - 6, 8, 12, 3);
+            ctx.fill();
+            ctx.restore();
+          }
         }
 
         // Pétales flottants
@@ -2056,7 +2267,7 @@
           ctx.save();
           ctx.translate(pt.x, pt.y);
           ctx.rotate(pt.angle);
-          ctx.fillStyle = 'rgba(152, 245, 160, 0.35)';
+          ctx.fillStyle = 'rgba(152, 245, 160, 0.38)';
           ctx.beginPath();
           ctx.ellipse(0, 0, pt.size, pt.size * 0.45, 0, 0, Math.PI * 2);
           ctx.fill();
@@ -2064,10 +2275,10 @@
         }
 
         const groundY = height - 46;
-        ctx.fillStyle = '#050209';
+        ctx.fillStyle = rgbStr(amb.pagodaColor, 1);
         ctx.fillRect(0, groundY, width, 46);
 
-        ctx.strokeStyle = buffs.slowTimer > 0 ? 'rgba(92, 225, 230, 0.5)' : 'rgba(152, 245, 160, 0.35)';
+        ctx.strokeStyle = buffs.slowTimer > 0 ? 'rgba(92, 225, 230, 0.55)' : 'rgba(152, 245, 160, 0.42)';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(0, groundY);
@@ -2108,7 +2319,7 @@
         const heightAboveGround = Math.max(0, player.groundY - y);
         const shadowScale = Math.max(0.4, 1 - heightAboveGround / 260);
         ctx.save();
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
         ctx.beginPath();
         ctx.ellipse(x, height - 44, 22 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -2203,7 +2414,6 @@
         ctx.translate(x, y);
         ctx.rotate(Math.max(-0.18, Math.min(0.18, player.vx * 0.00045)));
 
-        // Léger contour lumineux vert menthe autour du ninja
         ctx.fillStyle = '#07030c';
         ctx.strokeStyle = 'rgba(152, 245, 160, 0.78)';
         ctx.lineWidth = 1.9;
