@@ -59,7 +59,7 @@
       height: 100%;
     }
 
-    /* Interface en jeu (HUD) */
+    /* Interface en jeu (HUD) - bords arrondis et ombres plus douces */
     #hud {
       position: absolute;
       top: 16px;
@@ -103,12 +103,12 @@
     }
 
     .stat-box {
-      background: rgba(10, 4, 18, 0.65);
-      border: 1px solid rgba(152, 245, 160, 0.28);
-      backdrop-filter: blur(6px);
-      padding: 8px 14px;
-      border-radius: 10px;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+      background: rgba(14, 6, 26, 0.68);
+      border: 1px solid rgba(152, 245, 160, 0.32);
+      backdrop-filter: blur(8px);
+      padding: 8px 16px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32), 0 0 14px rgba(152, 245, 160, 0.08);
     }
 
     .stat-label {
@@ -132,11 +132,12 @@
     #fpsDisplay {
       font-size: 15px;
       line-height: 1.2;
-      background: rgba(10, 4, 18, 0.65);
-      border: 1px solid rgba(152, 245, 160, 0.28);
-      padding: 5px 10px;
-      border-radius: 10px;
+      background: rgba(14, 6, 26, 0.68);
+      border: 1px solid rgba(152, 245, 160, 0.32);
+      padding: 6px 12px;
+      border-radius: 14px;
       width: fit-content;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 0 10px rgba(152, 245, 160, 0.06);
     }
 
     #livesDisplay {
@@ -156,17 +157,17 @@
       font-weight: 600;
       letter-spacing: 0.8px;
       font-variant-numeric: tabular-nums;
-      opacity: 0.88;
+      opacity: 0.9;
     }
 
     /* Boutons Pause & Musique */
     #pauseBtn,
     .sound-btn {
       pointer-events: auto;
-      background: rgba(10, 4, 18, 0.72);
+      background: rgba(14, 6, 26, 0.72);
       color: var(--accent);
-      border: 1px solid rgba(152, 245, 160, 0.45);
-      border-radius: 10px;
+      border: 1px solid rgba(152, 245, 160, 0.42);
+      border-radius: 14px;
       width: 44px;
       height: 44px;
       font-size: 18px;
@@ -174,14 +175,15 @@
       justify-content: center;
       align-items: center;
       cursor: pointer;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
-      transition: transform 0.15s ease, background 0.2s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3), 0 0 12px rgba(152, 245, 160, 0.1);
+      transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
     }
 
     #pauseBtn:hover,
     .sound-btn:hover {
       background: rgba(152, 245, 160, 0.18);
       transform: scale(1.06);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), 0 0 16px rgba(152, 245, 160, 0.25);
     }
 
     #pauseBtn:active,
@@ -201,14 +203,14 @@
       display: none;
       align-items: center;
       gap: 5px;
-      background: rgba(10, 4, 18, 0.78);
+      background: rgba(14, 6, 26, 0.78);
       border: 1px solid rgba(152, 245, 160, 0.35);
-      border-radius: 8px;
-      padding: 4px 9px;
+      border-radius: 12px;
+      padding: 5px 11px;
       font-size: 11.5px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
     }
 
     .buff-badge.visible {
@@ -263,14 +265,14 @@
     .card {
       background: var(--panel-bg);
       border: 1px solid rgba(152, 245, 160, 0.35);
-      border-radius: 18px;
+      border-radius: 20px;
       padding: 32px 24px;
       text-align: center;
       max-width: 440px;
       width: 100%;
       max-height: 92vh;
       overflow-y: auto;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), 0 0 30px rgba(152, 245, 160, 0.08);
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.65), 0 0 32px rgba(152, 245, 160, 0.08);
     }
 
     h1 {
@@ -296,7 +298,7 @@
     .instructions {
       background: rgba(5, 2, 8, 0.55);
       border-left: 3px solid var(--accent);
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 12px 16px;
       text-align: left;
       font-size: 13.5px;
@@ -328,13 +330,13 @@
       letter-spacing: 1.8px;
       border-radius: 50px;
       cursor: pointer;
-      box-shadow: 0 0 22px var(--accent-glow);
+      box-shadow: 0 6px 22px var(--accent-glow);
       transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
 
     .btn:hover:not(:disabled) {
       transform: translateY(-2px) scale(1.03);
-      box-shadow: 0 0 30px rgba(152, 245, 160, 0.75);
+      box-shadow: 0 8px 30px rgba(152, 245, 160, 0.72);
     }
 
     .btn:active:not(:disabled) {
@@ -375,7 +377,7 @@
     .result-item {
       background: rgba(5, 2, 8, 0.6);
       border: 1px solid rgba(152, 245, 160, 0.2);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 10px;
     }
 
@@ -402,7 +404,7 @@
     .score-submit-box {
       background: rgba(5, 2, 8, 0.58);
       border: 1px solid rgba(152, 245, 160, 0.3);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 12px;
       margin-bottom: 18px;
     }
@@ -427,7 +429,7 @@
       min-width: 0;
       background: rgba(26, 11, 46, 0.85);
       border: 1px solid rgba(152, 245, 160, 0.45);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 9px 12px;
       color: var(--text-main);
       font-size: 14px;
@@ -467,24 +469,24 @@
       justify-content: space-between;
       background: rgba(5, 2, 8, 0.6);
       border: 1px solid rgba(152, 245, 160, 0.2);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 8px 12px;
       font-size: 14px;
     }
 
     .leaderboard-item.top-1 {
-      border-color: #ffd166;
-      background: rgba(255, 209, 102, 0.1);
+      border-color: #98f5a0;
+      background: rgba(152, 245, 160, 0.14);
     }
 
     .leaderboard-item.top-2 {
-      border-color: #cfd8dc;
-      background: rgba(207, 216, 220, 0.08);
+      border-color: rgba(152, 245, 160, 0.55);
+      background: rgba(152, 245, 160, 0.08);
     }
 
     .leaderboard-item.top-3 {
-      border-color: #e6a972;
-      background: rgba(230, 169, 114, 0.08);
+      border-color: rgba(152, 245, 160, 0.35);
+      background: rgba(152, 245, 160, 0.04);
     }
 
     .lb-left {
@@ -527,7 +529,7 @@
     @media (max-width: 480px) {
       .card { padding: 24px 16px; }
       .stat-value { font-size: 18px; }
-      .stat-box { padding: 6px 10px; }
+      .stat-box { padding: 6px 12px; }
       #active-buffs { max-width: 190px; }
       .score-submit-row { flex-direction: column; align-items: stretch; }
       .lb-name { max-width: 145px; }
@@ -920,6 +922,7 @@
       let difficulty = 1;
       let spawnTimer = 0;
       let powerupTimer = 5.5;
+      let shootingStarTimer = 3.2;
       let screenShake = 0;
 
       // Suivi des FPS (mis à jour ~2 fois par seconde)
@@ -931,6 +934,7 @@
       const cachedGradients = {
         sky: null,
         moonHalo: null,
+        moonGlowOuter: null,
         kunaiNormal: null,
         kunaiSlow: null
       };
@@ -966,9 +970,13 @@
       // Éléments du décor et entités
       const stars = [];
       const clouds = [];
+      const shootingStars = [];
+      const petals = [];
+      const lanterns = [];
       const particles = [];
       const rings = [];
       const floatingTexts = [];
+      const afterimages = [];
       let projectiles = [];
       let powerups = [];
 
@@ -977,7 +985,9 @@
         projectiles: 50,
         powerups: 20,
         rings: 50,
-        floatingTexts: 50
+        floatingTexts: 50,
+        afterimages: 14,
+        shootingStars: 4
       };
 
       function pushLimited(array, item, max) {
@@ -1017,7 +1027,8 @@
         radius: 18,
         facing: 1,
         scarfPoints: [],
-        glintTimer: 0
+        glintTimer: 0,
+        trailTimer: 0
       };
 
       // --- EFFET SONORE LÉGER (Web Audio API sans fichier externe) ---
@@ -1111,11 +1122,20 @@
         const moonX = width * 0.78;
         const moonY = height * 0.2;
         const moonR = Math.min(52, width * 0.09);
-        const halo = ctx.createRadialGradient(moonX, moonY, moonR * 0.5, moonX, moonY, moonR * 3.2);
-        halo.addColorStop(0, 'rgba(152, 245, 160, 0.24)');
-        halo.addColorStop(0.5, 'rgba(120, 80, 180, 0.08)');
+
+        // Halo plus fort et plus étendu autour de la lune
+        const halo = ctx.createRadialGradient(moonX, moonY, moonR * 0.45, moonX, moonY, moonR * 4.2);
+        halo.addColorStop(0, 'rgba(152, 245, 160, 0.42)');
+        halo.addColorStop(0.28, 'rgba(152, 245, 160, 0.2)');
+        halo.addColorStop(0.6, 'rgba(110, 75, 165, 0.1)');
         halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
         cachedGradients.moonHalo = halo;
+
+        const glowOuter = ctx.createRadialGradient(moonX, moonY, moonR * 0.85, moonX, moonY, moonR * 1.9);
+        glowOuter.addColorStop(0, 'rgba(232, 255, 240, 0.45)');
+        glowOuter.addColorStop(0.5, 'rgba(152, 245, 160, 0.22)');
+        glowOuter.addColorStop(1, 'rgba(152, 245, 160, 0)');
+        cachedGradients.moonGlowOuter = glowOuter;
 
         const trailNormal = ctx.createLinearGradient(0, 0, 0, -42);
         trailNormal.addColorStop(0, 'rgba(152, 245, 160, 0.5)');
@@ -1155,12 +1175,12 @@
       // --- INITIALISATION DU DÉCOR ---
       function initScenery() {
         stars.length = 0;
-        for (let i = 0; i < 65; i++) {
+        for (let i = 0; i < 70; i++) {
           stars.push({
             x: Math.random() * width,
             y: Math.random() * (height * 0.65),
             size: Math.random() * 1.8 + 0.4,
-            alpha: Math.random() * 0.7 + 0.2,
+            alpha: Math.random() * 0.7 + 0.25,
             speed: Math.random() * 1.5 + 0.5
           });
         }
@@ -1175,6 +1195,45 @@
             speed: 8 + Math.random() * 14
           });
         }
+
+        petals.length = 0;
+        for (let i = 0; i < 18; i++) {
+          petals.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            size: 2.5 + Math.random() * 3.5,
+            vx: -18 - Math.random() * 22,
+            vy: 22 + Math.random() * 28,
+            angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 3.5,
+            swayPhase: Math.random() * Math.PI * 2
+          });
+        }
+
+        lanterns.length = 0;
+        const lanternCount = Math.max(3, Math.floor(width / 220));
+        for (let i = 0; i < lanternCount; i++) {
+          lanterns.push({
+            x: (width / (lanternCount + 1)) * (i + 1),
+            y: height - 118 - (i % 2) * 18,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function spawnShootingStar() {
+        const startX = width * (0.25 + Math.random() * 0.75);
+        const startY = Math.random() * (height * 0.28);
+        const speed = 420 + Math.random() * 240;
+        pushLimited(shootingStars, {
+          x: startX,
+          y: startY,
+          vx: -speed * 0.85,
+          vy: speed * 0.45,
+          length: 65 + Math.random() * 55,
+          life: 0.75 + Math.random() * 0.45,
+          maxLife: 1.0
+        }, LIMITS.shootingStars);
       }
 
       function initPlayer() {
@@ -1188,6 +1247,8 @@
         player.invulnTimer = 0;
         player.facing = 1;
         player.glintTimer = 2;
+        player.trailTimer = 0;
+        afterimages.length = 0;
         player.scarfPoints = [];
         for (let i = 0; i < 6; i++) {
           player.scarfPoints.push({ x: player.x, y: player.y - 12 });
@@ -1410,6 +1471,7 @@
         particles.length = 0;
         rings.length = 0;
         floatingTexts.length = 0;
+        afterimages.length = 0;
         keys.left = keys.right = false;
         touchActive = false;
         resetBuffs();
@@ -1583,6 +1645,39 @@
           if (c.x - c.w > width) c.x = -c.w;
         }
 
+        // Étoiles filantes plus fréquentes : une toutes les 3 à 5 secondes
+        shootingStarTimer -= dt;
+        if (shootingStarTimer <= 0) {
+          spawnShootingStar();
+          shootingStarTimer = 3.0 + Math.random() * 2.0;
+        }
+
+        for (let i = shootingStars.length - 1; i >= 0; i--) {
+          const ss = shootingStars[i];
+          ss.x += ss.vx * dt;
+          ss.y += ss.vy * dt;
+          ss.life -= dt;
+          if (ss.life <= 0) shootingStars.splice(i, 1);
+        }
+
+        // Pétales flottants
+        for (let i = 0; i < petals.length; i++) {
+          const pt = petals[i];
+          pt.swayPhase += dt * 2.2;
+          pt.x += (pt.vx + Math.sin(pt.swayPhase) * 14) * dt;
+          pt.y += pt.vy * dt;
+          pt.angle += pt.spin * dt;
+          if (pt.y > height + 12 || pt.x < -12) {
+            pt.x = width + Math.random() * 80;
+            pt.y = Math.random() * (height * 0.55) - 20;
+          }
+        }
+
+        for (let i = afterimages.length - 1; i >= 0; i--) {
+          afterimages[i].life -= dt;
+          if (afterimages[i].life <= 0) afterimages.splice(i, 1);
+        }
+
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.x += p.vx * dt;
@@ -1658,6 +1753,21 @@
 
         if (Math.abs(player.vx) > 25) {
           player.facing = player.vx > 0 ? 1 : -1;
+        }
+
+        // Traînée de mouvement renforcée quand le ninja se déplace rapidement
+        const speedAbs = Math.abs(player.vx);
+        player.trailTimer -= dt;
+        if ((speedAbs > 140 || (player.isJumping && Math.abs(player.vy) > 180)) && player.trailTimer <= 0) {
+          pushLimited(afterimages, {
+            x: player.x,
+            y: player.y,
+            facing: player.facing,
+            tilt: Math.max(-0.2, Math.min(0.2, player.vx * 0.00048)),
+            life: 0.26,
+            maxLife: 0.26
+          }, LIMITS.afterimages);
+          player.trailTimer = speedAbs > 320 ? 0.022 : 0.036;
         }
 
         player.glintTimer -= dt;
@@ -1804,6 +1914,34 @@
           ctx.fill();
         }
 
+        // Étoiles filantes
+        for (let i = 0; i < shootingStars.length; i++) {
+          const ss = shootingStars[i];
+          const alpha = Math.max(0, ss.life / ss.maxLife);
+          const norm = Math.hypot(ss.vx, ss.vy) || 1;
+          const tx = ss.x - (ss.vx / norm) * ss.length;
+          const ty = ss.y - (ss.vy / norm) * ss.length;
+
+          const grad = ctx.createLinearGradient(ss.x, ss.y, tx, ty);
+          grad.addColorStop(0, `rgba(232, 255, 240, ${alpha})`);
+          grad.addColorStop(0.3, `rgba(152, 245, 160, ${alpha * 0.65})`);
+          grad.addColorStop(1, 'rgba(152, 245, 160, 0)');
+
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(ss.x, ss.y);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(ss.x, ss.y, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Lune avec halo plus fort et cratères détaillés
         const moonX = width * 0.78;
         const moonY = height * 0.2;
         const moonR = Math.min(52, width * 0.09);
@@ -1811,15 +1949,66 @@
         if (cachedGradients.moonHalo) {
           ctx.fillStyle = cachedGradients.moonHalo;
           ctx.beginPath();
-          ctx.arc(moonX, moonY, moonR * 3.2, 0, Math.PI * 2);
+          ctx.arc(moonX, moonY, moonR * 4.2, 0, Math.PI * 2);
           ctx.fill();
         }
 
+        if (cachedGradients.moonGlowOuter) {
+          ctx.fillStyle = cachedGradients.moonGlowOuter;
+          ctx.beginPath();
+          ctx.arc(moonX, moonY, moonR * 1.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.save();
         ctx.fillStyle = '#e8f5ec';
+        ctx.shadowColor = 'rgba(152, 245, 160, 0.55)';
+        ctx.shadowBlur = 26;
         ctx.beginPath();
         ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
 
+        // Cratères lunaires détaillés
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+        ctx.clip();
+
+        const craters = [
+          { dx: -0.32, dy: -0.22, r: 0.21, a: 0.16 },
+          { dx: 0.25, dy: -0.28, r: 0.14, a: 0.13 },
+          { dx: 0.18, dy: 0.24, r: 0.24, a: 0.15 },
+          { dx: -0.18, dy: 0.34, r: 0.11, a: 0.12 },
+          { dx: 0.42, dy: 0.02, r: 0.1, a: 0.12 },
+          { dx: -0.45, dy: 0.12, r: 0.12, a: 0.11 },
+          { dx: -0.02, dy: -0.04, r: 0.09, a: 0.1 }
+        ];
+        for (let i = 0; i < craters.length; i++) {
+          const cr = craters[i];
+          const cx = moonX + cr.dx * moonR;
+          const cy = moonY + cr.dy * moonR;
+          const crR = cr.r * moonR;
+
+          ctx.fillStyle = `rgba(26, 11, 46, ${cr.a})`;
+          ctx.beginPath();
+          ctx.arc(cx, cy, crR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = `rgba(255, 255, 255, ${cr.a * 1.4})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, crR * 0.96, 0.3, Math.PI * 1.15);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(26, 11, 46, ${cr.a * 0.7})`;
+          ctx.beginPath();
+          ctx.arc(cx - crR * 0.18, cy - crR * 0.16, crR * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Nuages
         ctx.fillStyle = 'rgba(26, 12, 46, 0.55)';
         for (let i = 0; i < clouds.length; i++) {
           const c = clouds[i];
@@ -1829,6 +2018,7 @@
           ctx.fill();
         }
 
+        // Pagodes (silhouette du village)
         ctx.fillStyle = '#090312';
         ctx.beginPath();
         ctx.moveTo(0, height);
@@ -1844,6 +2034,35 @@
         ctx.closePath();
         ctx.fill();
 
+        // Lanternes vert menthe douces
+        for (let i = 0; i < lanterns.length; i++) {
+          const lt = lanterns[i];
+          const pulse = 0.75 + Math.sin(now * 2.2 + lt.phase) * 0.25;
+          ctx.save();
+          ctx.fillStyle = `rgba(152, 245, 160, ${0.14 * pulse})`;
+          ctx.beginPath();
+          ctx.arc(lt.x, lt.y, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(152, 245, 160, ${0.72 * pulse})`;
+          ctx.beginPath();
+          ctx.roundRect(lt.x - 4, lt.y - 6, 8, 12, 3);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Pétales flottants
+        for (let i = 0; i < petals.length; i++) {
+          const pt = petals[i];
+          ctx.save();
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(pt.angle);
+          ctx.fillStyle = 'rgba(152, 245, 160, 0.35)';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, pt.size, pt.size * 0.45, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
         const groundY = height - 46;
         ctx.fillStyle = '#050209';
         ctx.fillRect(0, groundY, width, 46);
@@ -1854,6 +2073,32 @@
         ctx.moveTo(0, groundY);
         ctx.lineTo(width, groundY);
         ctx.stroke();
+      }
+
+      function drawAfterimages() {
+        for (let i = 0; i < afterimages.length; i++) {
+          const ai = afterimages[i];
+          const alpha = Math.max(0, (ai.life / ai.maxLife) * 0.42);
+          ctx.save();
+          ctx.translate(ai.x, ai.y);
+          ctx.rotate(ai.tilt);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = '#98f5a0';
+          ctx.shadowColor = '#98f5a0';
+          ctx.shadowBlur = 10;
+
+          ctx.beginPath();
+          ctx.roundRect(-13, -18, 26, 30, 8);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.roundRect(-12, 10, 9, 20, 4);
+          ctx.roundRect(3, 10, 9, 20, 4);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(0, -28, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       }
 
       function drawNinja() {
@@ -1958,9 +2203,12 @@
         ctx.translate(x, y);
         ctx.rotate(Math.max(-0.18, Math.min(0.18, player.vx * 0.00045)));
 
+        // Léger contour lumineux vert menthe autour du ninja
         ctx.fillStyle = '#07030c';
-        ctx.strokeStyle = 'rgba(152, 245, 160, 0.4)';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(152, 245, 160, 0.78)';
+        ctx.lineWidth = 1.9;
+        ctx.shadowColor = '#98f5a0';
+        ctx.shadowBlur = 14;
 
         ctx.beginPath();
         ctx.roundRect(-13, -18, 26, 30, 8);
@@ -1971,11 +2219,13 @@
         ctx.roundRect(-12, 10, 9, 20, 4);
         ctx.roundRect(3, 10, 9, 20, 4);
         ctx.fill();
+        ctx.stroke();
 
         ctx.beginPath();
         ctx.arc(0, -28, 13, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        ctx.shadowBlur = 0;
 
         ctx.fillStyle = '#98f5a0';
         ctx.shadowColor = '#98f5a0';
@@ -2218,6 +2468,7 @@
         drawPowerups();
         drawProjectiles();
         if (gameState !== 'gameover') {
+          drawAfterimages();
           drawNinja();
         }
         drawParticlesAndTexts();
