@@ -2192,10 +2192,43 @@
         }
       }
 
+      // --- SPRITE PIXEL ART : NINJA (18x18, échelle 3x) ---
+      // . = transparent | P = #2d1b45 (capuche/corps) | D = #1a0b2e (pieds)
+      // G = #98f5a0 (bandeau) | Y = #ffd166 (écharpe) | W = #e8fff0 (yeux + katana)
+      const NINJA_PIXEL = 3;
+      const NINJA_SPRITE = [
+        '......PPPPPP......',
+        '....PPPPPPPPPP....',
+        '...PPPPPPPPPPPP...',
+        '..PPPPPPPPPPPPPP..',
+        '..PGGGGGGGGGGGGP..',
+        '..PPWWPPPPPPWWPP..',
+        '..PPPPPPPPPPPPPP..',
+        '...PPPPPPPPPPPP...',
+        '...WPPPPPPPPPP....',
+        '..W.PPPPPPPPPP....',
+        '.W..PPPPPPPPPPP...',
+        '..W.PPPPPPPPPP....',
+        '....PPPPPPPPPP....',
+        '.....PP..PP.......',
+        '....PPP..PPP......',
+        '....DD....DD......',
+        '...DDD....DDD.....',
+        '...DDD....DDD.....'
+      ];
+      const NINJA_PALETTE = {
+        P: '#2d1b45',
+        D: '#1a0b2e',
+        G: '#98f5a0',
+        Y: '#ffd166',
+        W: '#e8fff0'
+      };
+
       function drawNinja() {
         const x = player.x;
         const y = player.y;
 
+        // Ombre au sol (inchangée)
         const heightAboveGround = Math.max(0, player.groundY - y);
         const shadowScale = Math.max(0.4, 1 - heightAboveGround / 260);
         ctx.save();
@@ -2205,10 +2238,12 @@
         ctx.fill();
         ctx.restore();
 
+        // Clignotement quand invulnérable (inchangé)
         if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 12) % 2 === 0) return;
 
         ctx.save();
 
+        // --- Auras de bonus (inchangées) ---
         if (buffs.magnetTimer > 0) {
           ctx.save();
           ctx.strokeStyle = 'rgba(224, 102, 255, 0.55)';
@@ -2248,86 +2283,55 @@
           ctx.restore();
         }
 
-        const scarfColor = buffs.doubleTimer > 0 ? '#ffd166' : '#98f5a0';
+        // --- Écharpe or en pixels qui ondule ---
+        // Physique scarfPoints conservée, chaîne ré-ancrée au cou du sprite pixel (+21px).
         if (player.scarfPoints.length > 1) {
-          ctx.strokeStyle = scarfColor;
-          ctx.lineWidth = 6;
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-          ctx.shadowColor = scarfColor;
-          ctx.shadowBlur = 10;
-          ctx.beginPath();
-          ctx.moveTo(player.scarfPoints[0].x, player.scarfPoints[0].y);
-          for (let i = 1; i < player.scarfPoints.length; i++) {
-            ctx.lineTo(player.scarfPoints[i].x, player.scarfPoints[i].y);
+          ctx.save();
+          ctx.fillStyle = '#ffd166';
+          ctx.shadowColor = '#ffd166';
+          ctx.shadowBlur = 8;
+          for (let i = 0; i < player.scarfPoints.length; i++) {
+            const p = player.scarfPoints[i];
+            const size = NINJA_PIXEL * Math.max(1, 3 - i * 0.45);
+            const px = Math.round(p.x / NINJA_PIXEL) * NINJA_PIXEL;
+            const py = Math.round((p.y + 21) / NINJA_PIXEL) * NINJA_PIXEL;
+            ctx.fillRect(px - size / 2, py - size / 2, size, size);
           }
-          ctx.stroke();
-          ctx.shadowBlur = 0;
+          ctx.restore();
         }
 
+        // --- Sprite pixel art (katana inclus dans la matrice, dans le dos) ---
         ctx.save();
-        ctx.translate(x, y - 10);
-        ctx.rotate(player.facing * -0.55);
-        ctx.fillStyle = '#cfd8dc';
-        ctx.fillRect(-3, -44, 5, 34);
-        ctx.fillStyle = '#98f5a0';
-        ctx.fillRect(-7, -12, 13, 3);
-        ctx.fillStyle = '#111';
-        ctx.fillRect(-2.5, -9, 4, 10);
-
-        if (player.glintTimer <= 0 && player.glintTimer > -0.35) {
-          ctx.strokeStyle = '#ffffff';
-          ctx.shadowColor = '#98f5a0';
-          ctx.shadowBlur = 12;
-          ctx.lineWidth = 2;
-          const glintY = -40 + ((-player.glintTimer) / 0.35) * 26;
-          ctx.beginPath();
-          ctx.moveTo(-8, glintY);
-          ctx.lineTo(8, glintY - 6);
-          ctx.stroke();
-          ctx.shadowBlur = 0;
-        }
-        ctx.restore();
-
         ctx.translate(x, y);
-        ctx.rotate(Math.max(-0.18, Math.min(0.18, player.vx * 0.00045)));
+        ctx.scale(player.facing, 1);
+        const tilt = Math.max(-0.18, Math.min(0.18, player.vx * 0.00045));
+        ctx.rotate(tilt * player.facing);
 
-        ctx.fillStyle = '#07030c';
-        ctx.strokeStyle = 'rgba(152, 245, 160, 0.78)';
-        ctx.lineWidth = 1.9;
-        ctx.shadowColor = '#98f5a0';
-        ctx.shadowBlur = 14;
+        const spriteH = NINJA_SPRITE.length * NINJA_PIXEL;
+        const spriteW = NINJA_SPRITE[0].length * NINJA_PIXEL;
+        const drawX = -spriteW / 2;
+        const drawY = 30 - spriteH; // pieds du sprite au niveau y+30, comme l'original
 
-        ctx.beginPath();
-        ctx.roundRect(-13, -18, 26, 30, 8);
-        ctx.fill();
-        ctx.stroke();
+        for (let row = 0; row < NINJA_SPRITE.length; row++) {
+          const line = NINJA_SPRITE[row];
+          for (let col = 0; col < line.length; col++) {
+            const code = line[col];
+            if (code === '.') continue;
+            const color = NINJA_PALETTE[code];
+            if (!color) continue;
+            ctx.fillStyle = color;
+            ctx.fillRect(drawX + col * NINJA_PIXEL, drawY + row * NINJA_PIXEL, NINJA_PIXEL, NINJA_PIXEL);
+          }
+        }
 
-        ctx.beginPath();
-        ctx.roundRect(-12, 10, 9, 20, 4);
-        ctx.roundRect(3, 10, 9, 20, 4);
-        ctx.fill();
-        ctx.stroke();
+        // Éclat pixel blanc qui descend le long de la lame du katana
+        if (player.glintTimer <= 0 && player.glintTimer > -0.35) {
+          const t = -player.glintTimer / 0.35;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(drawX + 2 * NINJA_PIXEL, drawY + (7 + t * 4) * NINJA_PIXEL, NINJA_PIXEL, NINJA_PIXEL);
+        }
 
-        ctx.beginPath();
-        ctx.arc(0, -28, 13, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-
-        ctx.fillStyle = '#98f5a0';
-        ctx.shadowColor = '#98f5a0';
-        ctx.shadowBlur = 8;
-        ctx.fillRect(-13, -34, 26, 5);
-        ctx.shadowBlur = 0;
-
-        const eyeOffsetX = player.facing * 4;
-        ctx.fillStyle = '#e8fff0';
-        ctx.beginPath();
-        ctx.ellipse(eyeOffsetX - 3, -27, 2.5, 1.3, player.facing * 0.2, 0, Math.PI * 2);
-        ctx.ellipse(eyeOffsetX + 4, -27, 2.5, 1.3, player.facing * -0.2, 0, Math.PI * 2);
-        ctx.fill();
-
+        ctx.restore();
         ctx.restore();
       }
 
