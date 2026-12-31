@@ -59,7 +59,6 @@
       height: 100%;
     }
 
-    /* Interface en jeu (HUD) */
     #hud {
       position: absolute;
       top: 16px;
@@ -74,33 +73,12 @@
       transition: opacity 0.3s ease;
     }
 
-    #hud.active {
-      opacity: 1;
-    }
+    #hud.active { opacity: 1; }
 
-    .hud-left,
-    .hud-right {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .hud-right {
-      align-items: flex-end;
-    }
-
-    .hud-right-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-    }
-
-    .hud-status-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .hud-left, .hud-right { display: flex; flex-direction: column; gap: 8px; }
+    .hud-right { align-items: flex-end; }
+    .hud-right-row { display: flex; align-items: flex-start; gap: 8px; }
+    .hud-status-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .stat-box {
       background: rgba(14, 6, 26, 0.68);
@@ -126,10 +104,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Vies (cœurs), Indicateur de sauts & Compteur FPS discret */
-    #livesDisplay,
-    #jumpsDisplay,
-    #fpsDisplay {
+    #livesDisplay, #jumpsDisplay, #fpsDisplay {
       font-size: 15px;
       line-height: 1.2;
       background: rgba(14, 6, 26, 0.68);
@@ -140,29 +115,11 @@
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 0 10px rgba(152, 245, 160, 0.06);
     }
 
-    #livesDisplay {
-      letter-spacing: 2px;
-    }
+    #livesDisplay { letter-spacing: 2px; }
+    #jumpsDisplay { color: var(--accent); font-weight: 700; font-size: 12px; letter-spacing: 0.5px; }
+    #fpsDisplay { color: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: 0.8px; font-variant-numeric: tabular-nums; opacity: 0.9; }
 
-    #jumpsDisplay {
-      color: var(--accent);
-      font-weight: 700;
-      font-size: 12px;
-      letter-spacing: 0.5px;
-    }
-
-    #fpsDisplay {
-      color: var(--accent);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.8px;
-      font-variant-numeric: tabular-nums;
-      opacity: 0.9;
-    }
-
-    /* Boutons Pause & Musique */
-    #pauseBtn,
-    .sound-btn {
+    #pauseBtn, .sound-btn {
       pointer-events: auto;
       background: rgba(14, 6, 26, 0.72);
       color: var(--accent);
@@ -179,25 +136,15 @@
       transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
     }
 
-    #pauseBtn:hover,
-    .sound-btn:hover {
+    #pauseBtn:hover, .sound-btn:hover {
       background: rgba(152, 245, 160, 0.18);
       transform: scale(1.06);
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), 0 0 16px rgba(152, 245, 160, 0.25);
     }
 
-    #pauseBtn:active,
-    .sound-btn:active {
-      transform: scale(0.95);
-    }
+    #pauseBtn:active, .sound-btn:active { transform: scale(0.95); }
 
-    /* Badges des bonus actifs */
-    #active-buffs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      max-width: 260px;
-    }
+    #active-buffs { display: flex; flex-wrap: wrap; gap: 6px; max-width: 260px; }
 
     .buff-badge {
       display: none;
@@ -213,11 +160,8 @@
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
     }
 
-    .buff-badge.visible {
-      display: inline-flex;
-    }
+    .buff-badge.visible { display: inline-flex; }
 
-    /* Bannière de scénario au début de la partie */
     #story-banner {
       position: absolute;
       top: 22%;
@@ -236,12 +180,8 @@
       z-index: 6;
     }
 
-    #story-banner.show {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
+    #story-banner.show { opacity: 1; transform: translate(-50%, 0); }
 
-    /* Écrans superposés (Accueil, Pause, Classement & Game Over) */
     .overlay {
       position: absolute;
       inset: 0;
@@ -256,11 +196,7 @@
       transition: opacity 0.3s ease, visibility 0.3s ease;
     }
 
-    .overlay.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
+    .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 
     .card {
       background: var(--panel-bg);
@@ -284,16 +220,9 @@
       text-shadow: 0 0 18px var(--accent-glow);
     }
 
-    h1 span {
-      color: var(--accent);
-    }
+    h1 span { color: var(--accent); }
 
-    .subtitle {
-      font-size: 14px;
-      color: var(--text-muted);
-      line-height: 1.5;
-      margin-bottom: 20px;
-    }
+    .subtitle { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px; }
 
     .instructions {
       background: rgba(5, 2, 8, 0.55);
@@ -307,17 +236,9 @@
       line-height: 1.6;
     }
 
-    .instructions strong {
-      color: var(--accent);
-    }
+    .instructions strong { color: var(--accent); }
 
-    .btn-group {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
+    .btn-group { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
 
     .btn {
       background: var(--accent);
@@ -334,19 +255,9 @@
       transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
 
-    .btn:hover:not(:disabled) {
-      transform: translateY(-2px) scale(1.03);
-      box-shadow: 0 8px 30px rgba(152, 245, 160, 0.72);
-    }
-
-    .btn:active:not(:disabled) {
-      transform: translateY(1px) scale(0.98);
-    }
-
-    .btn:disabled {
-      opacity: 0.6;
-      cursor: default;
-    }
+    .btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.03); box-shadow: 0 8px 30px rgba(152, 245, 160, 0.72); }
+    .btn:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: default; }
 
     .btn-secondary {
       background: rgba(152, 245, 160, 0.12);
@@ -355,24 +266,10 @@
       box-shadow: none;
     }
 
-    .btn-secondary:hover:not(:disabled) {
-      background: rgba(152, 245, 160, 0.22);
-      box-shadow: 0 0 18px rgba(152, 245, 160, 0.35);
-    }
+    .btn-secondary:hover:not(:disabled) { background: rgba(152, 245, 160, 0.22); box-shadow: 0 0 18px rgba(152, 245, 160, 0.35); }
+    .btn-sm { padding: 10px 18px; font-size: 13px; letter-spacing: 1.2px; }
 
-    .btn-sm {
-      padding: 10px 18px;
-      font-size: 13px;
-      letter-spacing: 1.2px;
-    }
-
-    /* Résultats Game Over */
-    .results-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin: 16px 0 18px;
-    }
+    .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 18px; }
 
     .result-item {
       background: rgba(5, 2, 8, 0.6);
@@ -381,26 +278,11 @@
       padding: 10px;
     }
 
-    .result-item.best {
-      border-color: rgba(152, 245, 160, 0.55);
-      background: rgba(152, 245, 160, 0.08);
-    }
+    .result-item.best { border-color: rgba(152, 245, 160, 0.55); background: rgba(152, 245, 160, 0.08); }
 
-    .result-label {
-      font-size: 10.5px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: var(--text-muted);
-      margin-bottom: 3px;
-    }
+    .result-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 3px; }
+    .result-val { font-size: 20px; font-weight: 700; color: var(--accent); }
 
-    .result-val {
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--accent);
-    }
-
-    /* Envoi du score en ligne (Game Over) */
     .score-submit-box {
       background: rgba(5, 2, 8, 0.58);
       border: 1px solid rgba(152, 245, 160, 0.3);
@@ -409,20 +291,8 @@
       margin-bottom: 18px;
     }
 
-    .score-submit-label {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-
-    .score-submit-row {
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-      align-items: center;
-    }
+    .score-submit-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 8px; }
+    .score-submit-row { display: flex; gap: 8px; justify-content: center; align-items: center; }
 
     #pseudoInput {
       flex: 1;
@@ -437,31 +307,12 @@
       outline: none;
     }
 
-    #pseudoInput:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 10px var(--accent-glow);
-    }
+    #pseudoInput:focus { border-color: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
 
-    #submitStatus {
-      margin-top: 8px;
-      font-size: 12px;
-      min-height: 16px;
-      color: var(--accent);
-    }
+    #submitStatus { margin-top: 8px; font-size: 12px; min-height: 16px; color: var(--accent); }
+    #submitStatus.error { color: #ff8c9e; }
 
-    #submitStatus.error {
-      color: #ff8c9e;
-    }
-
-    /* Tableau de classement Top 10 */
-    .leaderboard-list {
-      list-style: none;
-      margin: 14px 0 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      text-align: left;
-    }
+    .leaderboard-list { list-style: none; margin: 14px 0 20px; display: flex; flex-direction: column; gap: 6px; text-align: left; }
 
     .leaderboard-item {
       display: flex;
@@ -474,56 +325,111 @@
       font-size: 14px;
     }
 
-    .leaderboard-item.top-1 {
-      border-color: #98f5a0;
-      background: rgba(152, 245, 160, 0.14);
+    .leaderboard-item.top-1 { border-color: #98f5a0; background: rgba(152, 245, 160, 0.14); }
+    .leaderboard-item.top-2 { border-color: rgba(152, 245, 160, 0.55); background: rgba(152, 245, 160, 0.08); }
+    .leaderboard-item.top-3 { border-color: rgba(152, 245, 160, 0.35); background: rgba(152, 245, 160, 0.04); }
+
+    .lb-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .lb-rank { font-weight: 800; color: var(--accent); width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+    .lb-name { color: var(--text-main); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+    .lb-score { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .lb-message { font-size: 13px; color: var(--text-muted); padding: 18px 8px; text-align: center; }
+
+    /* ===== CONTRÔLES TACTILES (mobile) ===== */
+    #touchControls {
+      display: none;
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      right: 24px;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 8;
+      pointer-events: none;
     }
 
-    .leaderboard-item.top-2 {
-      border-color: rgba(152, 245, 160, 0.55);
-      background: rgba(152, 245, 160, 0.08);
-    }
-
-    .leaderboard-item.top-3 {
-      border-color: rgba(152, 245, 160, 0.35);
-      background: rgba(152, 245, 160, 0.04);
-    }
-
-    .lb-left {
+    #joystickBase {
+      pointer-events: auto;
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background: rgba(26, 11, 46, 0.55);
+      border: 3px solid rgba(152, 245, 160, 0.45);
+      backdrop-filter: blur(6px);
+      position: relative;
       display: flex;
+      justify-content: center;
       align-items: center;
-      gap: 10px;
-      min-width: 0;
+      touch-action: none;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.4), inset 0 0 20px rgba(152, 245, 160, 0.05);
     }
 
-    .lb-rank {
+    #joystickKnob {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, rgba(152, 245, 160, 0.95), rgba(152, 245, 160, 0.65));
+      border: 2px solid #98f5a0;
+      box-shadow: 0 0 18px rgba(152, 245, 160, 0.55), 0 4px 12px rgba(0, 0, 0, 0.4);
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    #touchButtons { pointer-events: auto; display: flex; gap: 16px; align-items: flex-end; }
+
+    .touch-btn {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, rgba(152, 245, 160, 0.95), rgba(120, 210, 130, 0.85));
+      color: #0d0618;
+      border: 3px solid #98f5a0;
+      font-size: 17px;
       font-weight: 800;
-      color: var(--accent);
-      width: 24px;
-      text-align: center;
-      font-variant-numeric: tabular-nums;
+      font-family: inherit;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      box-shadow: 0 0 22px rgba(152, 245, 160, 0.45), 0 6px 16px rgba(0, 0, 0, 0.4);
+      touch-action: none;
+      cursor: pointer;
     }
 
-    .lb-name {
-      color: var(--text-main);
-      font-weight: 600;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      max-width: 200px;
+    .touch-btn:active { transform: scale(0.9); box-shadow: 0 0 30px rgba(152, 245, 160, 0.7); }
+
+    /* Contrôles tactiles visibles uniquement sur devices tactiles */
+    @media (pointer: coarse) {
+      #touchControls { display: flex; }
+
+      #hud { top: 12px; left: 12px; right: 12px; }
+      .stat-box { padding: 10px 18px; }
+      .stat-value { font-size: 26px; }
+      .stat-label { font-size: 12px; }
+      #livesDisplay, #jumpsDisplay { font-size: 17px; padding: 8px 14px; }
+      #jumpsDisplay { font-size: 14px; }
+      #pauseBtn, .sound-btn { width: 54px; height: 54px; font-size: 22px; border-radius: 16px; }
+      #fpsDisplay { font-size: 12px; }
+      .buff-badge { font-size: 13px; padding: 6px 12px; }
+      #active-buffs { max-width: 200px; }
     }
 
-    .lb-score {
-      color: var(--accent);
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .lb-message {
-      font-size: 13px;
-      color: var(--text-muted);
-      padding: 18px 8px;
-      text-align: center;
+    /* Prévention du débordement HUD sur petits écrans */
+    @media (max-width: 600px) {
+      #hud { top: 8px; left: 8px; right: 8px; }
+      .hud-left, .hud-right { gap: 6px; }
+      .hud-right-row { gap: 6px; }
+      .hud-status-row { gap: 6px; }
+      .stat-box { padding: 6px 12px; }
+      .stat-value { font-size: 20px; }
+      #active-buffs { max-width: 140px; }
+      .buff-badge { font-size: 11px; padding: 4px 8px; }
+      #pauseBtn, .sound-btn { width: 46px; height: 46px; font-size: 19px; }
+      #touchControls { bottom: 16px; left: 16px; right: 16px; }
+      #joystickBase { width: 110px; height: 110px; }
+      #joystickKnob { width: 48px; height: 48px; }
+      .touch-btn { width: 76px; height: 76px; font-size: 15px; }
     }
 
     @media (max-width: 480px) {
@@ -534,13 +440,17 @@
       .score-submit-row { flex-direction: column; align-items: stretch; }
       .lb-name { max-width: 145px; }
     }
+
+    /* Grands écrans (TV) */
+    @media (min-width: 1400px) {
+      #game-container { max-width: 1100px; }
+    }
   </style>
 </head><body>
   <div id="game-container">
     <canvas id="gameCanvas"></canvas>
     <audio id="backgroundMusic" src="musique.mp3" loop preload="none"></audio>
 
-    <!-- HUD en temps réel -->
     <div id="hud">
       <div class="hud-left">
         <div class="stat-box">
@@ -583,12 +493,20 @@
       </div>
     </div>
 
-    <!-- Phrase d'introduction scénarisée -->
+    <!-- Contrôles tactiles (mobile uniquement, affichés via media query pointer:coarse) -->
+    <div id="touchControls">
+      <div id="joystickBase">
+        <div id="joystickKnob"></div>
+      </div>
+      <div id="touchButtons">
+        <button id="jumpBtn" class="touch-btn">Saut</button>
+      </div>
+    </div>
+
     <div id="story-banner">
       « La nuit tombe sur le village... Des assassins invisibles frappent depuis les ombres. Esquive leurs lames et survis jusqu'à l'aube. »
     </div>
 
-    <!-- Écran d'accueil -->
     <div id="startScreen" class="overlay">
       <div class="card">
         <h1>Ninja <span>Esquive</span></h1>
@@ -597,7 +515,8 @@
         </p>
         <div class="instructions">
           <strong>PC :</strong> <strong>← / →</strong> (ou A/D) bouger, <strong>↑ / Espace</strong> sauter (<strong>double saut</strong>), <strong>P</strong> pause.<br />
-          <strong>Mobile :</strong> Glisse pour bouger, <strong>touche l'écran</strong> pour sauter (max 2x).<br />
+          <strong>Mobile :</strong> Joystick à gauche pour bouger, bouton <strong>Saut</strong> à droite (appuis successifs = double saut).<br />
+          <strong>TV :</strong> Flèches ←/→ bouger, <strong>OK/Entrée</strong> sauter, <strong>Retour/Échap</strong> pause.<br />
           <strong>Cycle :</strong> Aube → Jour → Crépuscule → Nuit → Nuit profonde en boucle toutes les <strong>30s</strong>.
         </div>
         <div class="btn-group">
@@ -607,7 +526,6 @@
       </div>
     </div>
 
-    <!-- Écran Classement Top 10 -->
     <div id="leaderboardScreen" class="overlay hidden">
       <div class="card">
         <h1 style="font-size: 28px;">Top <span>10</span></h1>
@@ -622,7 +540,6 @@
       </div>
     </div>
 
-    <!-- Écran Pause -->
     <div id="pauseScreen" class="overlay hidden">
       <div class="card">
         <h1 style="font-size: 32px;">En <span>Pause</span></h1>
@@ -631,7 +548,6 @@
       </div>
     </div>
 
-    <!-- Écran Game Over -->
     <div id="gameOverScreen" class="overlay hidden">
       <div class="card">
         <h1 style="font-size: 32px;">Game <span>Over</span></h1>
@@ -730,6 +646,11 @@
       const resumeBtn = document.getElementById('resumeBtn');
       const soundBtn = document.getElementById('soundBtn');
       const backgroundMusic = document.getElementById('backgroundMusic');
+
+      // --- CONTRÔLES TACTILES (mobile) ---
+      const joystickBase = document.getElementById('joystickBase');
+      const joystickKnob = document.getElementById('joystickKnob');
+      const jumpBtn = document.getElementById('jumpBtn');
 
       try {
         const savedPseudo = localStorage.getItem('ninjaEsquivePseudo');
@@ -911,84 +832,52 @@
       const AMBIANCES = [
         {
           id: 'dawn',
-          skyTop: [255, 182, 193],     // #ffb6c1
-          skyBottom: [255, 217, 160],  // #ffd9a0
-          celestialType: 'sun',
-          celestialYRatio: 0.44,
-          celestialColor: [255, 224, 168],
-          haloColor: [255, 188, 155],
-          cloudColor: [255, 196, 206],
-          cloudAlpha: 0.52,
-          starAlpha: 0.14,
-          starColor: [255, 240, 235],
-          lanternAlpha: 0.25,
-          pagodaColor: [38, 18, 46]
+          skyTop: [255, 182, 193], skyBottom: [255, 217, 160],
+          celestialType: 'sun', celestialYRatio: 0.44,
+          celestialColor: [255, 224, 168], haloColor: [255, 188, 155],
+          cloudColor: [255, 196, 206], cloudAlpha: 0.52,
+          starAlpha: 0.14, starColor: [255, 240, 235],
+          lanternAlpha: 0.25, pagodaColor: [38, 18, 46]
         },
         {
           id: 'day',
-          skyTop: [135, 206, 235],     // #87ceeb
-          skyBottom: [224, 240, 255],  // #e0f0ff
-          celestialType: 'sun',
-          celestialYRatio: 0.18,
-          celestialColor: [255, 250, 224],
-          haloColor: [255, 245, 195],
-          cloudColor: [255, 255, 255],
-          cloudAlpha: 0.72,
-          starAlpha: 0.0,
-          starColor: [255, 255, 255],
-          lanternAlpha: 0.08,
-          pagodaColor: [24, 28, 48]
+          skyTop: [135, 206, 235], skyBottom: [224, 240, 255],
+          celestialType: 'sun', celestialYRatio: 0.18,
+          celestialColor: [255, 250, 224], haloColor: [255, 245, 195],
+          cloudColor: [255, 255, 255], cloudAlpha: 0.72,
+          starAlpha: 0.0, starColor: [255, 255, 255],
+          lanternAlpha: 0.08, pagodaColor: [24, 28, 48]
         },
         {
           id: 'dusk',
-          skyTop: [139, 71, 137],      // #8b4789
-          skyBottom: [255, 140, 66],   // #ff8c42
-          celestialType: 'sun',
-          celestialYRatio: 0.48,
-          celestialColor: [255, 166, 94],
-          haloColor: [255, 125, 82],
-          cloudColor: [158, 92, 168],
-          cloudAlpha: 0.56,
-          starAlpha: 0.42,
-          starColor: [245, 230, 255],
-          lanternAlpha: 0.55,
-          pagodaColor: [22, 10, 32]
+          skyTop: [139, 71, 137], skyBottom: [255, 140, 66],
+          celestialType: 'sun', celestialYRatio: 0.48,
+          celestialColor: [255, 166, 94], haloColor: [255, 125, 82],
+          cloudColor: [158, 92, 168], cloudAlpha: 0.56,
+          starAlpha: 0.42, starColor: [245, 230, 255],
+          lanternAlpha: 0.55, pagodaColor: [22, 10, 32]
         },
         {
           id: 'night',
-          skyTop: [26, 11, 46],        // #1a0b2e
-          skyBottom: [5, 2, 8],        // #050208
-          celestialType: 'moon',
-          celestialYRatio: 0.2,
-          celestialColor: [232, 245, 236],
-          haloColor: [152, 245, 160],
-          cloudColor: [26, 12, 46],
-          cloudAlpha: 0.55,
-          starAlpha: 0.85,
-          starColor: [220, 240, 230],
-          lanternAlpha: 0.82,
-          pagodaColor: [9, 3, 18]
+          skyTop: [26, 11, 46], skyBottom: [5, 2, 8],
+          celestialType: 'moon', celestialYRatio: 0.2,
+          celestialColor: [232, 245, 236], haloColor: [152, 245, 160],
+          cloudColor: [26, 12, 46], cloudAlpha: 0.55,
+          starAlpha: 0.85, starColor: [220, 240, 230],
+          lanternAlpha: 0.82, pagodaColor: [9, 3, 18]
         },
         {
           id: 'deep_night',
-          skyTop: [10, 5, 21],         // #0a0515
-          skyBottom: [0, 0, 0],        // #000000
-          celestialType: 'moon',
-          celestialYRatio: 0.22,
-          celestialColor: [235, 92, 72],
-          haloColor: [220, 65, 55],
-          cloudColor: [18, 7, 28],
-          cloudAlpha: 0.62,
-          starAlpha: 0.92,
-          starColor: [255, 115, 105],
-          lanternAlpha: 0.95,
-          pagodaColor: [5, 2, 10]
+          skyTop: [10, 5, 21], skyBottom: [0, 0, 0],
+          celestialType: 'moon', celestialYRatio: 0.22,
+          celestialColor: [235, 92, 72], haloColor: [220, 65, 55],
+          cloudColor: [18, 7, 28], cloudAlpha: 0.62,
+          starAlpha: 0.92, starColor: [255, 115, 105],
+          lanternAlpha: 0.95, pagodaColor: [5, 2, 10]
         }
       ];
 
-      function lerp(a, b, t) {
-        return a + (b - a) * t;
-      }
+      function lerp(a, b, t) { return a + (b - a) * t; }
 
       function lerpRgb(c1, c2, t) {
         return [
@@ -1011,8 +900,8 @@
       let lastTime = 0;
       let survivalTime = 0;
       let cycleStep = 0;
-      let ambientIndex = 3; // Commence sur NUIT (index 3)
-      let ambientBlendProgress = 1; // Transition fluide sur 2.5s
+      let ambientIndex = 3;
+      let ambientBlendProgress = 1;
       let prevAmbiance = AMBIANCES[3];
       let targetAmbiance = AMBIANCES[3];
 
@@ -1024,22 +913,15 @@
       let shootingStarTimer = 3.2;
       let screenShake = 0;
 
-      // Suivi des FPS (mis à jour ~2 fois par seconde)
       let fpsFrames = 0;
       let fpsAccumTime = 0;
       let currentFps = 60;
 
-      // Dégradés mis en cache
       const cachedGradients = {
-        sky: null,
-        celestialHalo: null,
-        celestialGlowOuter: null,
-        kunaiNormal: null,
-        kunaiSlow: null,
-        lastKey: ''
+        sky: null, celestialHalo: null, celestialGlowOuter: null,
+        kunaiNormal: null, kunaiSlow: null, lastKey: ''
       };
 
-      // Meilleurs scores sauvegardés
       let bestTime = 0;
       let bestDodged = 0;
       try {
@@ -1047,27 +929,17 @@
         bestDodged = parseInt(localStorage.getItem('ninjaEsquiveBestDodged') || '0', 10) || 0;
       } catch (_) {}
 
-      // États des bonus actifs
-      const buffs = {
-        shield: false,
-        slowTimer: 0,
-        doubleTimer: 0,
-        magnetTimer: 0,
-        waveTimer: 0
-      };
+      const buffs = { shield: false, slowTimer: 0, doubleTimer: 0, magnetTimer: 0, waveTimer: 0 };
 
-      // Contrôles clavier et tactile
       const keys = { left: false, right: false };
       let touchActive = false;
       let touchTargetX = 0;
 
-      // Constantes physiques du saut et double saut
       const GRAVITY = 1550;
       const JUMP_VELOCITY = -620;
       const DOUBLE_JUMP_VELOCITY = -515;
       const MAX_JUMPS = 2;
 
-      // Éléments du décor et entités
       const stars = [];
       const clouds = [];
       const shootingStars = [];
@@ -1081,13 +953,8 @@
       let powerups = [];
 
       const LIMITS = {
-        particles: 200,
-        projectiles: 50,
-        powerups: 20,
-        rings: 50,
-        floatingTexts: 50,
-        afterimages: 14,
-        shootingStars: 4
+        particles: 200, projectiles: 50, powerups: 20,
+        rings: 50, floatingTexts: 50, afterimages: 14, shootingStars: 4
       };
 
       function pushLimited(array, item, max) {
@@ -1095,7 +962,6 @@
         array.push(item);
       }
 
-      // Timers centralisés
       const managedTimers = new Set();
       let sessionId = 0;
 
@@ -1114,24 +980,13 @@
         return timerId;
       }
 
-      // Joueur (Ninja)
       const player = {
-        x: 0,
-        y: 0,
-        groundY: 0,
-        vx: 0,
-        vy: 0,
-        isJumping: false,
-        jumpsLeft: MAX_JUMPS,
-        invulnTimer: 0,
-        radius: 18,
-        facing: 1,
-        scarfPoints: [],
-        glintTimer: 0,
-        trailTimer: 0
+        x: 0, y: 0, groundY: 0, vx: 0, vy: 0,
+        isJumping: false, jumpsLeft: MAX_JUMPS, invulnTimer: 0,
+        radius: 18, facing: 1, scarfPoints: [], glintTimer: 0, trailTimer: 0
       };
 
-      // --- EFFET SONORE LÉGER (Web Audio API sans fichier externe) ---
+      // --- EFFET SONORE LÉGER (Web Audio API) ---
       let audioCtx = null;
       let lastSoundAt = 0;
       const activeAudioNodes = new Set();
@@ -1147,12 +1002,8 @@
           lastSoundAt = stamp;
 
           if (!audioCtx) audioCtx = new AudioContextClass();
-          if (audioCtx.state === 'closed') {
-            audioCtx = new AudioContextClass();
-          }
-          if (audioCtx.state === 'suspended') {
-            audioCtx.resume().catch(() => {});
-          }
+          if (audioCtx.state === 'closed') audioCtx = new AudioContextClass();
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
 
           const now = audioCtx.currentTime;
           const osc = audioCtx.createOscillator();
@@ -1352,13 +1203,10 @@
         const startY = Math.random() * (height * 0.28);
         const speed = 420 + Math.random() * 240;
         pushLimited(shootingStars, {
-          x: startX,
-          y: startY,
-          vx: -speed * 0.85,
-          vy: speed * 0.45,
+          x: startX, y: startY,
+          vx: -speed * 0.85, vy: speed * 0.45,
           length: 65 + Math.random() * 55,
-          life: 0.75 + Math.random() * 0.45,
-          maxLife: 1.0
+          life: 0.75 + Math.random() * 0.45, maxLife: 1.0
         }, LIMITS.shootingStars);
       }
 
@@ -1410,43 +1258,18 @@
         badgeMagnet.classList.toggle('visible', buffs.magnetTimer > 0);
         badgeWave.classList.toggle('visible', buffs.waveTimer > 0);
 
-        if (buffs.slowTimer > 0) {
-          slowTimerText.textContent = `Ralenti ${buffs.slowTimer.toFixed(1)}s`;
-        }
-        if (buffs.doubleTimer > 0) {
-          doubleTimerText.textContent = `x2 ${buffs.doubleTimer.toFixed(1)}s`;
-        }
-        if (buffs.magnetTimer > 0) {
-          magnetTimerText.textContent = `Aimant ${buffs.magnetTimer.toFixed(1)}s`;
-        }
-        if (buffs.waveTimer > 0) {
-          waveTimerText.textContent = `Lames ${buffs.waveTimer.toFixed(1)}s`;
-        }
+        if (buffs.slowTimer > 0) slowTimerText.textContent = `Ralenti ${buffs.slowTimer.toFixed(1)}s`;
+        if (buffs.doubleTimer > 0) doubleTimerText.textContent = `x2 ${buffs.doubleTimer.toFixed(1)}s`;
+        if (buffs.magnetTimer > 0) magnetTimerText.textContent = `Aimant ${buffs.magnetTimer.toFixed(1)}s`;
+        if (buffs.waveTimer > 0) waveTimerText.textContent = `Lames ${buffs.waveTimer.toFixed(1)}s`;
       }
 
       function addFloatingText(text, x, y, color) {
-        pushLimited(floatingTexts, {
-          text,
-          x,
-          y,
-          vy: -42,
-          life: 1.05,
-          maxLife: 1.05,
-          color
-        }, LIMITS.floatingTexts);
+        pushLimited(floatingTexts, { text, x, y, vy: -42, life: 1.05, maxLife: 1.05, color }, LIMITS.floatingTexts);
       }
 
       function spawnRing(x, y, startR, endR, color, life = 0.35, lineWidth = 3) {
-        pushLimited(rings, {
-          x,
-          y,
-          r: startR,
-          maxR: endR,
-          color,
-          life,
-          maxLife: life,
-          lineWidth
-        }, LIMITS.rings);
+        pushLimited(rings, { x, y, r: startR, maxR: endR, color, life, maxLife: life, lineWidth }, LIMITS.rings);
       }
 
       function spawnBurst(x, y, color, count = 16) {
@@ -1454,8 +1277,7 @@
           const angle = Math.random() * Math.PI * 2;
           const speed = 60 + Math.random() * 190;
           pushLimited(particles, {
-            x,
-            y,
+            x, y,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
             life: 0.35 + Math.random() * 0.35,
@@ -1506,14 +1328,11 @@
       }
 
       function togglePause() {
-        if (gameState === 'playing') {
-          setPaused(true);
-        } else if (gameState === 'paused') {
-          setPaused(false);
-        }
+        if (gameState === 'playing') setPaused(true);
+        else if (gameState === 'paused') setPaused(false);
       }
 
-      // --- CONTRÔLES ---
+      // --- CONTRÔLES CLAVIER (PC + TV : flèches, Entrée=OK, Échap=Retour) ---
       window.addEventListener('keydown', (e) => {
         if (document.activeElement === pseudoInput) return;
 
@@ -1523,14 +1342,15 @@
         if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
           keys.right = true;
         }
-        if (e.key === 'ArrowUp' || e.key === ' ' || e.code === 'Space') {
+        if (e.key === 'ArrowUp' || e.key === ' ' || e.code === 'Space' || e.key === 'Enter') {
           if (gameState === 'playing') {
             e.preventDefault();
             triggerJump();
           }
         }
-        if (e.key === 'p' || e.key === 'P') {
+        if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
           if (gameState === 'playing' || gameState === 'paused') {
+            e.preventDefault();
             togglePause();
           }
         }
@@ -1545,29 +1365,6 @@
         }
       });
 
-      canvas.addEventListener('touchstart', (e) => {
-        if (gameState !== 'playing') return;
-        const rect = canvas.getBoundingClientRect();
-        const touch = e.touches[0];
-        if (touch) {
-          touchActive = true;
-          touchTargetX = touch.clientX - rect.left;
-          triggerJump();
-        }
-      }, { passive: true });
-
-      canvas.addEventListener('touchmove', (e) => {
-        if (gameState !== 'playing') return;
-        const rect = canvas.getBoundingClientRect();
-        const touch = e.touches[0];
-        if (touch) {
-          touchActive = true;
-          touchTargetX = touch.clientX - rect.left;
-        }
-      }, { passive: true });
-
-      canvas.addEventListener('touchend', () => { touchActive = false; }, { passive: true });
-
       document.addEventListener('visibilitychange', () => {
         if (document.hidden && gameState === 'playing') {
           setPaused(true);
@@ -1576,6 +1373,166 @@
 
       pauseBtn.addEventListener('click', togglePause);
       resumeBtn.addEventListener('click', () => setPaused(false));
+
+      // --- JOYSTICK VIRTUEL (mobile, bas-gauche) ---
+      let joystickTouchId = null;
+      let joystickCenterX = 0;
+      let joystickCenterY = 0;
+      const JOYSTICK_MAX_DIST = 42;
+
+      function updateJoystickFromTouch(touch) {
+        const dx = touch.clientX - joystickCenterX;
+        const dy = touch.clientY - joystickCenterY;
+        const dist = Math.hypot(dx, dy);
+        const clampedDist = Math.min(dist, JOYSTICK_MAX_DIST);
+        const angle = dist > 0 ? Math.atan2(dy, dx) : 0;
+        const knobX = Math.cos(angle) * clampedDist;
+        const knobY = Math.sin(angle) * clampedDist;
+
+        joystickKnob.style.transform = `translate(${knobX}px, ${knobY}px)`;
+
+        const normalizedX = dx / JOYSTICK_MAX_DIST;
+        keys.left = normalizedX < -0.28;
+        keys.right = normalizedX > 0.28;
+      }
+
+      function resetJoystick() {
+        joystickKnob.style.transform = 'translate(0, 0)';
+        keys.left = false;
+        keys.right = false;
+        joystickTouchId = null;
+      }
+
+      joystickBase.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (gameState !== 'playing') return;
+        const touch = e.changedTouches[0];
+        joystickTouchId = touch.identifier;
+        const rect = joystickBase.getBoundingClientRect();
+        joystickCenterX = rect.left + rect.width / 2;
+        joystickCenterY = rect.top + rect.height / 2;
+        updateJoystickFromTouch(touch);
+      }, { passive: false });
+
+      joystickBase.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (joystickTouchId === null) return;
+        for (const touch of e.changedTouches) {
+          if (touch.identifier === joystickTouchId) {
+            updateJoystickFromTouch(touch);
+            break;
+          }
+        }
+      }, { passive: false });
+
+      function endJoystickTouch(e) {
+        if (joystickTouchId === null) return;
+        for (const touch of e.changedTouches) {
+          if (touch.identifier === joystickTouchId) {
+            resetJoystick();
+            break;
+          }
+        }
+      }
+
+      joystickBase.addEventListener('touchend', endJoystickTouch, { passive: false });
+      joystickBase.addEventListener('touchcancel', (e) => {
+        e.preventDefault();
+        resetJoystick();
+      }, { passive: false });
+
+      // --- BOUTON SAUT (mobile, bas-droite) ---
+      // triggerJump() gère nativement le double saut : un 2e appui en l'air
+      // consomme le second saut (jumpsLeft). Aucun code supplémentaire requis.
+      jumpBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (gameState === 'playing') triggerJump();
+      }, { passive: false });
+
+      jumpBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (gameState === 'playing') triggerJump();
+      });
+
+      // --- MANETTE / TÉLÉCOMMANDE TV (Gamepad API, détection auto) ---
+      const gamepadState = { jumpHeld: false, pauseHeld: false, startHeld: false, connected: false };
+
+      window.addEventListener('gamepadconnected', () => { gamepadState.connected = true; });
+
+      window.addEventListener('gamepaddisconnected', () => {
+        gamepadState.connected = false;
+        gamepadState.jumpHeld = false;
+        gamepadState.pauseHeld = false;
+        gamepadState.startHeld = false;
+        keys.left = false;
+        keys.right = false;
+      });
+
+      function pollGamepads() {
+        if (!navigator.getGamepads) return;
+        const gamepads = navigator.getGamepads();
+        let anyConnected = false;
+
+        for (const gp of gamepads) {
+          if (!gp) continue;
+          anyConnected = true;
+
+          const axisX = gp.axes[0] || 0;
+          const dpadLeft = gp.buttons[14] && gp.buttons[14].pressed;
+          const dpadRight = gp.buttons[15] && gp.buttons[15].pressed;
+          const padLeft = axisX < -0.45 || dpadLeft;
+          const padRight = axisX > 0.45 || dpadRight;
+
+          if (gameState === 'playing') {
+            if (padLeft) keys.left = true;
+            else if (keys.left && joystickTouchId === null) keys.left = false;
+            if (padRight) keys.right = true;
+            else if (keys.right && joystickTouchId === null) keys.right = false;
+
+            // Bouton 0 (A / OK) : saut — 2e appui en l'air = double saut
+            const jumpPressed = gp.buttons[0] && gp.buttons[0].pressed;
+            if (jumpPressed && !gamepadState.jumpHeld) {
+              triggerJump();
+              gamepadState.jumpHeld = true;
+            } else if (!jumpPressed) {
+              gamepadState.jumpHeld = false;
+            }
+
+            // Bouton 9 (Start) ou bouton 1 (B / Retour) : pause
+            const pausePressed = (gp.buttons[9] && gp.buttons[9].pressed) ||
+                                 (gp.buttons[1] && gp.buttons[1].pressed);
+            if (pausePressed && !gamepadState.pauseHeld) {
+              togglePause();
+              gamepadState.pauseHeld = true;
+            } else if (!pausePressed) {
+              gamepadState.pauseHeld = false;
+            }
+          } else if (gameState === 'paused') {
+            const resumePressed = (gp.buttons[0] && gp.buttons[0].pressed) ||
+                                  (gp.buttons[9] && gp.buttons[9].pressed) ||
+                                  (gp.buttons[1] && gp.buttons[1].pressed);
+            if (resumePressed && !gamepadState.startHeld) {
+              setPaused(false);
+              gamepadState.startHeld = true;
+            } else if (!resumePressed) {
+              gamepadState.startHeld = false;
+            }
+          } else if (gameState === 'menu' || gameState === 'gameover') {
+            // Bouton 0 (A / OK) : démarrer / rejouer
+            const confirmPressed = gp.buttons[0] && gp.buttons[0].pressed;
+            if (confirmPressed && !gamepadState.startHeld) {
+              gamepadState.startHeld = true;
+              if (!startScreen.classList.contains('hidden') || !gameOverScreen.classList.contains('hidden')) {
+                startGame();
+              }
+            } else if (!confirmPressed) {
+              gamepadState.startHeld = false;
+            }
+          }
+        }
+
+        gamepadState.connected = anyConnected;
+      }
 
       // --- GESTION DU JEU ---
       function startGame() {
@@ -1586,7 +1543,7 @@
         gameState = 'playing';
         survivalTime = 0;
         cycleStep = 0;
-        ambientIndex = 3; // Commence sur NUIT
+        ambientIndex = 3;
         prevAmbiance = AMBIANCES[3];
         targetAmbiance = AMBIANCES[3];
         ambientBlendProgress = 1;
@@ -1606,6 +1563,7 @@
         afterimages.length = 0;
         keys.left = keys.right = false;
         touchActive = false;
+        resetJoystick();
         resetBuffs();
         updateLivesHUD();
 
@@ -1645,6 +1603,7 @@
         pauseBtn.textContent = '⏸️';
         stopBackgroundMusic();
         resetBuffs();
+        resetJoystick();
 
         spawnBurst(player.x, player.y - 10, '#98f5a0', 28);
 
@@ -1667,7 +1626,7 @@
         }, 320, activeSession);
       }
 
-      // --- APPARITION SIMPLE DES PROJECTILES (SHURIKEN & KUNAI) ---
+      // --- PROJECTILES (SHURIKEN & KUNAI) ---
       function spawnProjectile() {
         if (projectiles.length >= LIMITS.projectiles) return;
 
@@ -1677,21 +1636,15 @@
 
         if (isKunai) {
           pushLimited(projectiles, {
-            type: 'kunai',
-            x,
-            y: -35,
+            type: 'kunai', x, y: -35,
             vx: (Math.random() - 0.5) * 40,
             vy: (260 + Math.random() * 85) * (0.85 + difficulty * 0.18),
-            radius: 11,
-            angle: Math.PI / 2,
-            spin: 0
+            radius: 11, angle: Math.PI / 2, spin: 0
           }, LIMITS.projectiles);
         } else {
           const size = 15 + Math.random() * 7;
           pushLimited(projectiles, {
-            type: 'shuriken',
-            x,
-            y: -30,
+            type: 'shuriken', x, y: -30,
             vx: (Math.random() - 0.5) * (30 + difficulty * 22),
             vy: (185 + Math.random() * 90) * (0.85 + difficulty * 0.17),
             radius: size,
@@ -1771,7 +1724,6 @@
       function update(dt) {
         if (gameState === 'paused') return;
 
-        // Transition fluide sur 2.5 secondes entre les ambiances
         if (ambientBlendProgress < 1) {
           ambientBlendProgress = Math.min(1, ambientBlendProgress + dt / 2.5);
         }
@@ -1855,7 +1807,6 @@
 
         survivalTime += dt * multiplier;
 
-        // Cycle jour/nuit en boucle toutes les 30 secondes (sans affichage de niveau)
         const nextStep = Math.floor(survivalTime / 30);
         if (nextStep > cycleStep) {
           cycleStep = nextStep;
@@ -1865,7 +1816,6 @@
           ambientBlendProgress = 0;
         }
 
-        // Difficulté progressive basée sur le temps
         difficulty = 1 + survivalTime * 0.11;
 
         timeDisplay.textContent = `${survivalTime.toFixed(1)}s`;
@@ -1906,12 +1856,9 @@
         player.trailTimer -= dt;
         if ((speedAbs > 140 || (player.isJumping && Math.abs(player.vy) > 180)) && player.trailTimer <= 0) {
           pushLimited(afterimages, {
-            x: player.x,
-            y: player.y,
-            facing: player.facing,
+            x: player.x, y: player.y, facing: player.facing,
             tilt: Math.max(-0.2, Math.min(0.2, player.vx * 0.00048)),
-            life: 0.26,
-            maxLife: 0.26
+            life: 0.26, maxLife: 0.26
           }, LIMITS.afterimages);
           player.trailTimer = speedAbs > 320 ? 0.022 : 0.036;
         }
@@ -1982,9 +1929,7 @@
               continue;
             }
 
-            if (player.invulnTimer > 0) {
-              continue;
-            }
+            if (player.invulnTimer > 0) continue;
 
             lives--;
             updateLivesHUD();
@@ -2065,7 +2010,6 @@
           }
         }
 
-        // Étoiles filantes
         if (amb.starAlpha > 0.05) {
           for (let i = 0; i < shootingStars.length; i++) {
             const ss = shootingStars[i];
@@ -2094,7 +2038,6 @@
           }
         }
 
-        // Astre (Soleil ou Lune)
         const celX = width * 0.78;
         const celY = height * amb.celestialYRatio;
         const celR = Math.min(52, width * 0.09);
@@ -2122,7 +2065,6 @@
         ctx.fill();
         ctx.restore();
 
-        // Cratères lunaires détaillés lorsque c'est la lune
         if (amb.isMoon) {
           ctx.save();
           ctx.beginPath();
@@ -2158,7 +2100,6 @@
           ctx.restore();
         }
 
-        // Nuages
         ctx.fillStyle = rgbStr(amb.cloudColor, amb.cloudAlpha);
         for (let i = 0; i < clouds.length; i++) {
           const c = clouds[i];
@@ -2168,7 +2109,6 @@
           ctx.fill();
         }
 
-        // Pagodes en silhouette
         ctx.fillStyle = rgbStr(amb.pagodaColor, 1);
         ctx.beginPath();
         ctx.moveTo(0, height);
@@ -2184,7 +2124,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Lanternes
         for (let i = 0; i < lanterns.length; i++) {
           const lt = lanterns[i];
           const pulse = 0.75 + Math.sin(now * 2.2 + lt.phase) * 0.25;
@@ -2203,7 +2142,6 @@
           }
         }
 
-        // Pétales flottants
         for (let i = 0; i < petals.length; i++) {
           const pt = petals[i];
           ctx.save();
@@ -2267,9 +2205,7 @@
         ctx.fill();
         ctx.restore();
 
-        if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 12) % 2 === 0) {
-          return;
-        }
+        if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 12) % 2 === 0) return;
 
         ctx.save();
 
@@ -2474,12 +2410,8 @@
             ctx.shadowBlur = 12;
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.moveTo(0, -15);
-            ctx.lineTo(13, -9);
-            ctx.lineTo(10, 5);
-            ctx.lineTo(0, 15);
-            ctx.lineTo(-10, 5);
-            ctx.lineTo(-13, -9);
+            ctx.moveTo(0, -15); ctx.lineTo(13, -9); ctx.lineTo(10, 5);
+            ctx.lineTo(0, 15); ctx.lineTo(-10, 5); ctx.lineTo(-13, -9);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
@@ -2490,12 +2422,8 @@
             ctx.shadowBlur = 12;
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.moveTo(-11, -13);
-            ctx.lineTo(11, -13);
-            ctx.lineTo(2, 0);
-            ctx.lineTo(11, 13);
-            ctx.lineTo(-11, 13);
-            ctx.lineTo(-2, 0);
+            ctx.moveTo(-11, -13); ctx.lineTo(11, -13); ctx.lineTo(2, 0);
+            ctx.lineTo(11, 13); ctx.lineTo(-11, 13); ctx.lineTo(-2, 0);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
@@ -2538,18 +2466,13 @@
             ctx.shadowBlur = 12;
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.moveTo(0, -15);
-            ctx.lineTo(14, 0);
-            ctx.lineTo(0, 15);
-            ctx.lineTo(-14, 0);
+            ctx.moveTo(0, -15); ctx.lineTo(14, 0); ctx.lineTo(0, 15); ctx.lineTo(-14, 0);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
             ctx.beginPath();
-            ctx.moveTo(-6, -6);
-            ctx.lineTo(6, 6);
-            ctx.moveTo(6, -6);
-            ctx.lineTo(-6, 6);
+            ctx.moveTo(-6, -6); ctx.lineTo(6, 6);
+            ctx.moveTo(6, -6); ctx.lineTo(-6, 6);
             ctx.stroke();
           } else if (pu.type === 'heal') {
             ctx.fillStyle = 'rgba(255, 117, 143, 0.25)';
@@ -2628,7 +2551,7 @@
         ctx.restore();
       }
 
-      // --- BOUCLE PRINCIPALE PROTÉGÉE + CALCUL FPS (~2x / SECONDE) ---
+      // --- BOUCLE PRINCIPALE PROTÉGÉE + CALCUL FPS ---
       function loop(now) {
         const rawDelta = Math.max(0, (now - lastTime) / 1000 || 0);
         const dt = Math.min(0.05, rawDelta);
@@ -2642,6 +2565,9 @@
           fpsFrames = 0;
           fpsAccumTime = 0;
         }
+
+        // Support manette / télécommande TV
+        try { pollGamepads(); } catch (_) {}
 
         try {
           update(dt);
