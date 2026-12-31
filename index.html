@@ -129,8 +129,7 @@
     /* Vies (cœurs), Indicateur de sauts & Compteur FPS discret */
     #livesDisplay,
     #jumpsDisplay,
-    #fpsDisplay,
-    #levelDisplay {
+    #fpsDisplay {
       font-size: 15px;
       line-height: 1.2;
       background: rgba(14, 6, 26, 0.68);
@@ -145,8 +144,7 @@
       letter-spacing: 2px;
     }
 
-    #jumpsDisplay,
-    #levelDisplay {
+    #jumpsDisplay {
       color: var(--accent);
       font-weight: 700;
       font-size: 12px;
@@ -241,35 +239,6 @@
     #story-banner.show {
       opacity: 1;
       transform: translate(-50%, 0);
-    }
-
-    /* Notification "Niveau X" */
-    #level-banner {
-      position: absolute;
-      top: 30%;
-      left: 50%;
-      transform: translate(-50%, 8px) scale(0.94);
-      padding: 10px 24px;
-      border-radius: 999px;
-      background: rgba(14, 6, 26, 0.76);
-      border: 1px solid rgba(152, 245, 160, 0.55);
-      color: var(--accent);
-      font-size: clamp(18px, 3.6vw, 26px);
-      font-weight: 800;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      text-shadow: 0 0 14px var(--accent-glow);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 20px rgba(152, 245, 160, 0.18);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.35s ease, transform 0.35s ease;
-      z-index: 7;
-      white-space: nowrap;
-    }
-
-    #level-banner.show {
-      opacity: 1;
-      transform: translate(-50%, 0) scale(1);
     }
 
     /* Écrans superposés (Accueil, Pause, Classement & Game Over) */
@@ -566,8 +535,7 @@
       .lb-name { max-width: 145px; }
     }
   </style>
-</head>
-<body>
+</head><body>
   <div id="game-container">
     <canvas id="gameCanvas"></canvas>
     <audio id="backgroundMusic" src="musique.mp3" loop preload="none"></audio>
@@ -582,7 +550,6 @@
         <div class="hud-status-row">
           <div id="livesDisplay" aria-label="Vies restantes">❤️❤️❤️</div>
           <div id="jumpsDisplay" aria-label="Sauts restants">Sauts: ●●</div>
-          <div id="levelDisplay" aria-label="Niveau actuel">Niveau 1</div>
         </div>
         <div id="active-buffs">
           <div id="badge-shield" class="buff-badge" style="color: #98f5a0; border-color: rgba(152, 245, 160, 0.55);">
@@ -621,9 +588,6 @@
       « La nuit tombe sur le village... Des assassins invisibles frappent depuis les ombres. Esquive leurs lames et survis jusqu'à l'aube. »
     </div>
 
-    <!-- Notification de changement de niveau -->
-    <div id="level-banner">Niveau 1</div>
-
     <!-- Écran d'accueil -->
     <div id="startScreen" class="overlay">
       <div class="card">
@@ -634,7 +598,7 @@
         <div class="instructions">
           <strong>PC :</strong> <strong>← / →</strong> (ou A/D) bouger, <strong>↑ / Espace</strong> sauter (<strong>double saut</strong>), <strong>P</strong> pause.<br />
           <strong>Mobile :</strong> Glisse pour bouger, <strong>touche l'écran</strong> pour sauter (max 2x).<br />
-          <strong>Niveaux :</strong> Nouveau niveau toutes les <strong>30s</strong> (Aube → Jour → Crépuscule → Nuit → Nuit profonde).
+          <strong>Cycle :</strong> Aube → Jour → Crépuscule → Nuit → Nuit profonde en boucle toutes les <strong>30s</strong>.
         </div>
         <div class="btn-group">
           <button id="startBtn" class="btn">Jouer</button>
@@ -727,13 +691,11 @@
       const gameOverScreen = document.getElementById('gameOverScreen');
       const hud = document.getElementById('hud');
       const storyBanner = document.getElementById('story-banner');
-      const levelBanner = document.getElementById('level-banner');
 
       const timeDisplay = document.getElementById('timeDisplay');
       const dodgedDisplay = document.getElementById('dodgedDisplay');
       const livesDisplay = document.getElementById('livesDisplay');
       const jumpsDisplay = document.getElementById('jumpsDisplay');
-      const levelDisplay = document.getElementById('levelDisplay');
       const fpsDisplay = document.getElementById('fpsDisplay');
 
       const finalTimeEl = document.getElementById('finalTime');
@@ -945,15 +907,14 @@
       soundBtn.addEventListener('click', () => setMusicEnabled(!musicEnabled));
       updateSoundButton();
 
-      // --- 5 AMBIANCES JOUR / NUIT (CYCLE FLUIDE) ---
+      // --- 5 AMBIANCES JOUR / NUIT (CYCLE FLUIDE EN BOUCLE) ---
       const AMBIANCES = [
         {
           id: 'dawn',
-          label: 'Aube',
           skyTop: [255, 182, 193],     // #ffb6c1
           skyBottom: [255, 217, 160],  // #ffd9a0
           celestialType: 'sun',
-          celestialYRatio: 0.44,      // Monte à l'horizon
+          celestialYRatio: 0.44,
           celestialColor: [255, 224, 168],
           haloColor: [255, 188, 155],
           cloudColor: [255, 196, 206],
@@ -965,39 +926,36 @@
         },
         {
           id: 'day',
-          label: 'Jour',
           skyTop: [135, 206, 235],     // #87ceeb
           skyBottom: [224, 240, 255],  // #e0f0ff
           celestialType: 'sun',
-          celestialYRatio: 0.18,      // Soleil haut et lumineux
+          celestialYRatio: 0.18,
           celestialColor: [255, 250, 224],
           haloColor: [255, 245, 195],
           cloudColor: [255, 255, 255],
           cloudAlpha: 0.72,
-          starAlpha: 0.0,              // Pas d'étoiles en plein jour
+          starAlpha: 0.0,
           starColor: [255, 255, 255],
           lanternAlpha: 0.08,
           pagodaColor: [24, 28, 48]
         },
         {
           id: 'dusk',
-          label: 'Crépuscule',
           skyTop: [139, 71, 137],      // #8b4789
           skyBottom: [255, 140, 66],   // #ff8c42
           celestialType: 'sun',
-          celestialYRatio: 0.48,      // Soleil qui descend
+          celestialYRatio: 0.48,
           celestialColor: [255, 166, 94],
           haloColor: [255, 125, 82],
           cloudColor: [158, 92, 168],
           cloudAlpha: 0.56,
-          starAlpha: 0.42,             // Premières étoiles
+          starAlpha: 0.42,
           starColor: [245, 230, 255],
           lanternAlpha: 0.55,
           pagodaColor: [22, 10, 32]
         },
         {
           id: 'night',
-          label: 'Nuit',
           skyTop: [26, 11, 46],        // #1a0b2e
           skyBottom: [5, 2, 8],        // #050208
           celestialType: 'moon',
@@ -1013,17 +971,16 @@
         },
         {
           id: 'deep_night',
-          label: 'Nuit profonde',
           skyTop: [10, 5, 21],         // #0a0515
           skyBottom: [0, 0, 0],        // #000000
           celestialType: 'moon',
           celestialYRatio: 0.22,
-          celestialColor: [235, 92, 72], // Lune rouge/orange
+          celestialColor: [235, 92, 72],
           haloColor: [220, 65, 55],
           cloudColor: [18, 7, 28],
           cloudAlpha: 0.62,
           starAlpha: 0.92,
-          starColor: [255, 115, 105], // Étoiles rouges
+          starColor: [255, 115, 105],
           lanternAlpha: 0.95,
           pagodaColor: [5, 2, 10]
         }
@@ -1053,9 +1010,9 @@
       let gameState = 'menu'; // 'menu', 'playing', 'paused', 'gameover'
       let lastTime = 0;
       let survivalTime = 0;
-      let currentLevel = 1;
-      let ambientIndex = 3; // Commence sur NUIT (index 3) comme dans l'état actuel
-      let ambientBlendProgress = 1; // 0 -> 1 sur 2.5s lors d'un changement
+      let cycleStep = 0;
+      let ambientIndex = 3; // Commence sur NUIT (index 3)
+      let ambientBlendProgress = 1; // Transition fluide sur 2.5s
       let prevAmbiance = AMBIANCES[3];
       let targetAmbiance = AMBIANCES[3];
 
@@ -1155,15 +1112,6 @@
         }, delay);
         managedTimers.add(timerId);
         return timerId;
-      }
-
-      function showLevelBanner(levelNum, activeSession = sessionId) {
-        levelDisplay.textContent = `Niveau ${levelNum}`;
-        levelBanner.textContent = `Niveau ${levelNum}`;
-        levelBanner.classList.add('show');
-        scheduleManagedTimeout(() => {
-          levelBanner.classList.remove('show');
-        }, 1800, activeSession);
       }
 
       // Joueur (Ninja)
@@ -1266,7 +1214,6 @@
       // --- CALCUL D'AMBIANCE INTERPOLÉE ---
       function getBlendedAmbiance() {
         const t = Math.min(1, Math.max(0, ambientBlendProgress));
-        // Ease in-out fluide
         const smooth = t * t * (3 - 2 * t);
         const a = prevAmbiance;
         const b = targetAmbiance;
@@ -1283,8 +1230,7 @@
           starColor: lerpRgb(a.starColor, b.starColor, smooth),
           lanternAlpha: lerp(a.lanternAlpha, b.lanternAlpha, smooth),
           pagodaColor: lerpRgb(a.pagodaColor, b.pagodaColor, smooth),
-          isMoon: smooth >= 0.5 ? b.celestialType === 'moon' : a.celestialType === 'moon',
-          isDeepNight: b.id === 'deep_night' && smooth > 0.5
+          isMoon: smooth >= 0.5 ? b.celestialType === 'moon' : a.celestialType === 'moon'
         };
       }
 
@@ -1639,12 +1585,11 @@
 
         gameState = 'playing';
         survivalTime = 0;
-        currentLevel = 1;
-        ambientIndex = 3; // Niveau 1 démarre sur NUIT
+        cycleStep = 0;
+        ambientIndex = 3; // Commence sur NUIT
         prevAmbiance = AMBIANCES[3];
         targetAmbiance = AMBIANCES[3];
         ambientBlendProgress = 1;
-        levelDisplay.textContent = 'Niveau 1';
 
         dodgedCount = 0;
         lives = 3;
@@ -1670,7 +1615,6 @@
         leaderboardScreen.classList.add('hidden');
         pauseScreen.classList.add('hidden');
         gameOverScreen.classList.add('hidden');
-        levelBanner.classList.remove('show');
         pauseBtn.textContent = '⏸️';
         hud.classList.add('active');
 
@@ -1697,7 +1641,6 @@
 
         screenShake = 14;
         hud.classList.remove('active');
-        levelBanner.classList.remove('show');
         pauseScreen.classList.add('hidden');
         pauseBtn.textContent = '⏸️';
         stopBackgroundMusic();
@@ -1912,19 +1855,18 @@
 
         survivalTime += dt * multiplier;
 
-        // Progression des niveaux toutes les 30 secondes
-        const nextLevel = Math.floor(survivalTime / 30) + 1;
-        if (nextLevel > currentLevel) {
-          currentLevel = nextLevel;
+        // Cycle jour/nuit en boucle toutes les 30 secondes (sans affichage de niveau)
+        const nextStep = Math.floor(survivalTime / 30);
+        if (nextStep > cycleStep) {
+          cycleStep = nextStep;
           prevAmbiance = getBlendedAmbiance();
           ambientIndex = (ambientIndex + 1) % AMBIANCES.length;
           targetAmbiance = AMBIANCES[ambientIndex];
           ambientBlendProgress = 0;
-          showLevelBanner(currentLevel, sessionId);
         }
 
-        // La difficulté augmente avec le temps et avec le niveau
-        difficulty = 1 + survivalTime * 0.085 + (currentLevel - 1) * 0.28;
+        // Difficulté progressive basée sur le temps
+        difficulty = 1 + survivalTime * 0.11;
 
         timeDisplay.textContent = `${survivalTime.toFixed(1)}s`;
         dodgedDisplay.textContent = dodgedCount;
