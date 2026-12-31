@@ -179,7 +179,6 @@
       </div>
     </div>
 
-    <!-- ÉCRAN D'ACCUEIL -->
     <div id="startScreen" class="overlay">
       <div class="card">
         <h1>Ninja <span>Esquive</span></h1>
@@ -198,7 +197,6 @@
       </div>
     </div>
 
-    <!-- ÉCRAN PAUSE -->
     <div id="pauseScreen" class="overlay hidden">
       <div class="card">
         <h1>En <span>Pause</span></h1>
@@ -210,7 +208,6 @@
       </div>
     </div>
 
-    <!-- ÉCRAN GAME OVER -->
     <div id="gameOverScreen" class="overlay hidden">
       <div class="card">
         <h1>Game <span>Over</span></h1>
@@ -235,7 +232,6 @@
       </div>
     </div>
 
-    <!-- ÉCRAN CLASSEMENT -->
     <div id="leaderboardScreen" class="overlay hidden">
       <div class="card">
         <h1>Top <span>10</span></h1>
@@ -251,7 +247,7 @@
   </div><script>
     (() => {
       const FIREBASE_URL = 'https://ninja-esquive-default-rtdb.firebaseio.com/leaderboard.json';
-      const LIMITS = { projectiles: 50, powerups: 20, particles: 180, rings: 40, floatingTexts: 40, afterimages: 16 };
+      const LIMITS = { projectiles: 65, powerups: 20, particles: 180, rings: 40, floatingTexts: 40, afterimages: 16 };
 
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
@@ -306,7 +302,7 @@
       const doubleJumpBtn = document.getElementById('doubleJumpBtn');
 
       let width = 800, height = 600, groundY = 510;
-      let gameState = 'start'; // start | playing | paused | gameover
+      let gameState = 'start';
       let lastTime = 0;
       let survivalTime = 0;
       let dodgedCount = 0;
@@ -315,8 +311,8 @@
       let lastRoundScore = 0;
       let scoreSubmittedThisRound = false;
       let screenShake = 0;
-      let spawnTimer = 0.9;
-      let powerupTimer = 4.5;
+      let spawnTimer = 0.65;
+      let powerupTimer = 5.2;
       let fpsFrames = 0, fpsAccumTime = 0, currentFps = 60;
       let sessionId = 0;
       let managedTimers = [];
@@ -324,7 +320,6 @@
       let invulnTimer = 0;
       let hitFlash = 0;
 
-      // État audio
       let soundEnabled = true;
       let audioCtx = null;
       let lastSoundAt = 0;
@@ -337,9 +332,7 @@
         if (savedSound !== null) soundEnabled = savedSound === '1';
       } catch (_) {}
 
-      function updateSoundUI() {
-        soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
-      }
+      function updateSoundUI() { soundBtn.textContent = soundEnabled ? '🔊' : '🔇'; }
       updateSoundUI();
 
       function startBackgroundMusic() {
@@ -350,12 +343,8 @@
           if (p && p.catch) p.catch(() => {});
         } catch (_) {}
       }
-      function pauseBackgroundMusic() {
-        try { bgMusic.pause(); } catch (_) {}
-      }
-      function stopBackgroundMusic() {
-        try { bgMusic.pause(); bgMusic.currentTime = 0; } catch (_) {}
-      }
+      function pauseBackgroundMusic() { try { bgMusic.pause(); } catch (_) {} }
+      function stopBackgroundMusic() { try { bgMusic.pause(); bgMusic.currentTime = 0; } catch (_) {} }
 
       function playSound(freq, dur = 0.08, type = 'triangle', vol = 0.06, endFreq = null) {
         if (!soundEnabled) return;
@@ -390,13 +379,10 @@
         managedTimers = [];
       }
       function scheduleManagedTimeout(fn, delay, activeSession) {
-        const id = setTimeout(() => {
-          if (activeSession === sessionId) fn();
-        }, delay);
+        const id = setTimeout(() => { if (activeSession === sessionId) fn(); }, delay);
         managedTimers.push(id);
       }
 
-      // Bonus
       const buffs = { shield: false, slow: 0, double: 0, magnet: 0, blade: 0 };
       function resetBuffs() {
         buffs.shield = false; buffs.slow = 0; buffs.double = 0; buffs.magnet = 0; buffs.blade = 0;
@@ -414,7 +400,6 @@
         if (buffs.blade > 0) bladeTimerEl.textContent = `${buffs.blade.toFixed(1)}s`;
       }
 
-      // Tableaux de jeu
       let projectiles = [];
       let powerups = [];
       let particles = [];
@@ -422,40 +407,59 @@
       let floatingTexts = [];
       let afterimages = [];
 
-      // Décor japonais + cycle jour/nuit
+      // --- DÉCOR JAPONAIS ANIMÉ + CYCLE JOUR / NUIT ---
       const SCENERY_PHASES = [
-        { name: 'nuit',       skyTop: '#1a0b2e', skyBottom: '#050208', starAlpha: 0.95, glow: 'rgba(152, 245, 160, 0.22)', celestial: '#e8f5e9', isDay: false },
-        { name: 'aube',       skyTop: '#331c4f', skyBottom: '#1c0f2e', starAlpha: 0.45, glow: 'rgba(255, 190, 140, 0.22)', celestial: '#ffe0b2', isDay: false },
-        { name: 'jour',       skyTop: '#243c61', skyBottom: '#132036', starAlpha: 0.06, glow: 'rgba(255, 240, 180, 0.20)', celestial: '#fff3b0', isDay: true  },
-        { name: 'crepuscule', skyTop: '#3d1947', skyBottom: '#12071d', starAlpha: 0.60, glow: 'rgba(255, 130, 120, 0.22)', celestial: '#ffd6c9', isDay: false }
+        { name: 'nuit',       skyTop: '#1a0b2e', skyBottom: '#050208', starAlpha: 0.95, glow: 'rgba(152, 245, 160, 0.24)', celestial: '#e8f5e9', petalAlpha: 0.65, isDay: false },
+        { name: 'aube',       skyTop: '#331c4f', skyBottom: '#1c0f2e', starAlpha: 0.45, glow: 'rgba(255, 190, 140, 0.24)', celestial: '#ffe0b2', petalAlpha: 0.78, isDay: false },
+        { name: 'jour',       skyTop: '#243c61', skyBottom: '#132036', starAlpha: 0.06, glow: 'rgba(255, 240, 180, 0.22)', celestial: '#fff3b0', petalAlpha: 0.85, isDay: true  },
+        { name: 'crepuscule', skyTop: '#3d1947', skyBottom: '#12071d', starAlpha: 0.60, glow: 'rgba(255, 130, 120, 0.24)', celestial: '#ffd6c9', petalAlpha: 0.75, isDay: false }
       ];
       let cachedPhaseIdx = -1;
       let cachedSkyGrad = null;
       let stars = [];
+      let clouds = [];
       let petals = [];
       let lanterns = [];
+      let sakuraClusters = [];
       let shootingStar = null;
-      let shootingStarTimer = 6;
+      let shootingStarTimer = 5;
 
       function getCurrentPhase() {
-        const idx = Math.floor(totalClock / 30) % SCENERY_PHASES.length;
+        const idx = Math.floor(totalClock / 28) % SCENERY_PHASES.length;
         return { idx, phase: SCENERY_PHASES[idx] };
       }
 
       function initScenery() {
         stars = [];
-        for (let i = 0; i < 42; i++) {
-          stars.push({ x: Math.random() * width, y: Math.random() * (groundY * 0.68), r: 0.8 + Math.random() * 1.4, p: Math.random() * 6.28 });
+        for (let i = 0; i < 45; i++) {
+          stars.push({ x: Math.random() * width, y: Math.random() * (groundY * 0.65), r: 0.9 + Math.random() * 1.4, p: Math.random() * 6.28 });
+        }
+        clouds = [];
+        for (let i = 0; i < 4; i++) {
+          clouds.push({ x: (width / 4) * i + Math.random() * 80, y: 48 + i * 28, w: 72 + i * 16, sp: 10 + i * 3 });
         }
         petals = [];
-        for (let i = 0; i < 16; i++) {
-          petals.push({ x: Math.random() * width, y: Math.random() * groundY, s: 2.5 + Math.random() * 2.5, vy: 18 + Math.random() * 20, sway: Math.random() * 6.28 });
+        for (let i = 0; i < 24; i++) {
+          petals.push({
+            x: Math.random() * width,
+            y: Math.random() * groundY,
+            s: 3 + Math.random() * 2.5,
+            vy: 22 + Math.random() * 22,
+            sway: Math.random() * 6.28,
+            spin: Math.random() * 6.28,
+            vspin: (Math.random() - 0.5) * 4
+          });
         }
         lanterns = [
-          { x: width * 0.14, y: groundY * 0.42, p: 0.4, r: 7 },
-          { x: width * 0.34, y: groundY * 0.30, p: 1.9, r: 6 },
-          { x: width * 0.67, y: groundY * 0.35, p: 3.1, r: 6.5 },
-          { x: width * 0.86, y: groundY * 0.48, p: 4.5, r: 7 }
+          { x: width * 0.13, y: groundY * 0.40, p: 0.4, r: 7.5 },
+          { x: width * 0.33, y: groundY * 0.28, p: 1.9, r: 6.5 },
+          { x: width * 0.68, y: groundY * 0.33, p: 3.1, r: 7 },
+          { x: width * 0.87, y: groundY * 0.45, p: 4.5, r: 7.5 }
+        ];
+        // Grappes de fleurs de sakura sur des branches en arrière-plan
+        sakuraClusters = [
+          { bx: width * 0.06, by: groundY * 0.24, dir: 1 },
+          { bx: width * 0.94, by: groundY * 0.28, dir: -1 }
         ];
         cachedPhaseIdx = -1;
       }
@@ -470,6 +474,39 @@
         ctx.quadraticCurveTo(cx, baseY - h * 0.04, cx - w * 0.45, baseY + h * 0.14);
         ctx.closePath();
         ctx.fill();
+      }
+
+      function drawSakuraBranch(cluster) {
+        const swayAngle = Math.sin(totalClock * 1.6 + cluster.bx * 0.01) * 0.035;
+        ctx.save();
+        ctx.translate(cluster.bx, cluster.by);
+        ctx.scale(cluster.dir, 1);
+        ctx.rotate(swayAngle);
+
+        // Branche sombre
+        ctx.strokeStyle = '#1b0e29';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(-12, 10);
+        ctx.quadraticCurveTo(42, -4, 96, 18);
+        ctx.moveTo(42, -4);
+        ctx.quadraticCurveTo(68, -24, 92, -16);
+        ctx.stroke();
+
+        // Petits bouquets de fleurs sakura roses / menthe-rose
+        const blossoms = [
+          { x: 24, y: 2, r: 8 }, { x: 42, y: -6, r: 9 }, { x: 64, y: 6, r: 8 },
+          { x: 86, y: 15, r: 7 }, { x: 68, y: -18, r: 8 }, { x: 90, y: -15, r: 7 }
+        ];
+        for (let i = 0; i < blossoms.length; i++) {
+          const b = blossoms[i];
+          const pulse = 1 + Math.sin(totalClock * 2.5 + i) * 0.06;
+          ctx.fillStyle = 'rgba(255, 165, 200, 0.78)';
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.r * pulse, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255, 220, 235, 0.72)';
+          ctx.beginPath(); ctx.arc(b.x - 2, b.y - 2, b.r * 0.45 * pulse, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
       }
 
       function drawBackground() {
@@ -487,7 +524,7 @@
         if (phase.starAlpha > 0.08) {
           for (let i = 0; i < stars.length; i++) {
             const s = stars[i];
-            const tw = 0.65 + 0.35 * Math.sin(totalClock * 2.2 + s.p);
+            const tw = 0.65 + 0.35 * Math.sin(totalClock * 2.4 + s.p);
             ctx.fillStyle = `rgba(232,245,233,${(phase.starAlpha * tw).toFixed(2)})`;
             ctx.fillRect(s.x, s.y, s.r, s.r);
           }
@@ -507,68 +544,79 @@
         const orbX = width * 0.78;
         const orbY = Math.max(66, groundY * 0.22);
         ctx.fillStyle = phase.glow;
-        ctx.beginPath();
-        ctx.arc(orbX, orbY, 46, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(orbX, orbY, 48, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = phase.celestial;
-        ctx.beginPath();
-        ctx.arc(orbX, orbY, 24, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(orbX, orbY, 24, 0, Math.PI * 2); ctx.fill();
         if (!phase.isDay) {
           ctx.fillStyle = 'rgba(26,11,46,0.18)';
           ctx.beginPath(); ctx.arc(orbX - 7, orbY - 5, 4.5, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(orbX + 8, orbY + 6, 3.2, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Silhouette pagode japonaise à 3 étages (gauche)
-        const tx = width * 0.18;
+        // Nuages légers qui dérivent
+        ctx.fillStyle = phase.isDay ? 'rgba(244, 247, 245, 0.10)' : 'rgba(152, 245, 160, 0.05)';
+        for (let i = 0; i < clouds.length; i++) {
+          const cl = clouds[i];
+          ctx.beginPath();
+          ctx.roundRect(cl.x, cl.y, cl.w, 14, 7);
+          ctx.fill();
+        }
+
+        // Branches de sakura animées dans les coins hauts
+        for (let i = 0; i < sakuraClusters.length; i++) drawSakuraBranch(sakuraClusters[i]);
+
+        // Silhouette pagode japonaise à 3 étages
+        const tx = width * 0.19;
         const sil = '#0d0618';
         ctx.fillStyle = sil;
         ctx.fillRect(tx - 22, groundY - 108, 44, 108);
         drawPagodaRoof(tx, groundY - 104, 84, 21, sil);
         drawPagodaRoof(tx, groundY - 72, 70, 17, sil);
         drawPagodaRoof(tx, groundY - 40, 56, 14, sil);
-        // Petite lumière de fenêtre de pagode
-        ctx.fillStyle = 'rgba(255, 209, 102, 0.55)';
+        const winGlow = 0.4 + 0.25 * Math.sin(totalClock * 3);
+        ctx.fillStyle = `rgba(255, 209, 102, ${winGlow.toFixed(2)})`;
         ctx.fillRect(tx - 4, groundY - 88, 8, 8);
         ctx.fillRect(tx - 4, groundY - 56, 8, 8);
 
-        // Toits de village lointains
+        // Toits de village & petits arbres sakura en silhouette au sol
         const roofCol = '#110720';
         ctx.fillStyle = roofCol;
         ctx.fillRect(0, groundY - 24, width, 24);
         drawPagodaRoof(width * 0.48, groundY - 24, 92, 17, roofCol);
         drawPagodaRoof(width * 0.72, groundY - 24, 78, 15, roofCol);
 
-        // Lanternes flottantes discrètes
+        // Lanternes flottantes animées
         for (let i = 0; i < lanterns.length; i++) {
           const l = lanterns[i];
-          const ly = l.y + Math.sin(totalClock * 1.4 + l.p) * 6;
-          ctx.fillStyle = 'rgba(255, 160, 80, 0.16)';
-          ctx.beginPath(); ctx.arc(l.x, ly, l.r * 2.1, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(255, 195, 110, 0.85)';
-          ctx.fillRect(l.x - l.r * 0.6, ly - l.r * 0.8, l.r * 1.2, l.r * 1.6);
+          const ly = l.y + Math.sin(totalClock * 1.6 + l.p) * 8;
+          const lx = l.x + Math.cos(totalClock * 1.1 + l.p) * 5;
+          ctx.fillStyle = 'rgba(255, 160, 80, 0.18)';
+          ctx.beginPath(); ctx.arc(lx, ly, l.r * 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255, 195, 110, 0.88)';
+          ctx.fillRect(lx - l.r * 0.6, ly - l.r * 0.8, l.r * 1.2, l.r * 1.6);
         }
 
-        // Pétales de sakura
-        ctx.fillStyle = 'rgba(255, 190, 215, 0.55)';
+        // Pétales de sakura animés (rotation + dérive)
+        ctx.fillStyle = `rgba(255, 185, 212, ${phase.petalAlpha})`;
         for (let i = 0; i < petals.length; i++) {
           const pt = petals[i];
-          ctx.fillRect(pt.x, pt.y, pt.s, pt.s * 0.65);
+          ctx.save();
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(pt.spin);
+          ctx.fillRect(-pt.s * 0.5, -pt.s * 0.35, pt.s, pt.s * 0.7);
+          ctx.restore();
         }
 
-        // Sol de jeu très lisible
+        // Sol de jeu
         ctx.fillStyle = '#07030d';
         ctx.fillRect(0, groundY, width, height - groundY);
         ctx.fillStyle = '#98f5a0';
         ctx.fillRect(0, groundY, width, 2);
 
-        // Teinte bleue légère si bonus Ralenti actif
         if (buffs.slow > 0) {
-          ctx.fillStyle = 'rgba(80, 180, 255, 0.10)';
+          ctx.fillStyle = 'rgba(80, 180, 255, 0.11)';
           ctx.fillRect(0, 0, width, height);
         }
-        // Flash léger quand touché
         if (hitFlash > 0) {
           ctx.fillStyle = `rgba(255, 80, 100, ${(hitFlash * 0.35).toFixed(2)})`;
           ctx.fillRect(0, 0, width, height);
@@ -579,7 +627,7 @@
       const player = {
         x: 400, y: 500, vx: 0, vy: 0,
         w: 36, h: 48,
-        speed: 390,
+        speed: 405,
         facing: 1,
         grounded: true,
         jumpsLeft: 2,
@@ -591,13 +639,13 @@
       };
 
       const NINJA_PALETTE = {
-        'K': '#120820', // contour / noir profond
-        'P': '#2d1b45', // tunique indigo-violet
-        'D': '#1f1133', // ombre tunique
-        'G': '#98f5a0', // bandeau vert menthe
-        'W': '#f4f7f5', // yeux blancs
-        'O': '#ffd166', // garde katana / détail or
-        'S': '#8a99ad'  // lame katana
+        'K': '#120820',
+        'P': '#2d1b45',
+        'D': '#1f1133',
+        'G': '#98f5a0',
+        'W': '#f4f7f5',
+        'O': '#ffd166',
+        'S': '#8a99ad'
       };
 
       const NINJA_SPRITE = [
@@ -633,12 +681,8 @@
         updateJumpsHUD();
       }
 
-      function updateLivesHUD() {
-        livesDisplay.textContent = player.lives > 0 ? '❤️'.repeat(player.lives) : '🖤';
-      }
-      function updateJumpsHUD() {
-        jumpsDisplay.textContent = 'Sauts: ' + '●'.repeat(player.jumpsLeft) + '○'.repeat(player.maxJumps - player.jumpsLeft);
-      }
+      function updateLivesHUD() { livesDisplay.textContent = player.lives > 0 ? '❤️'.repeat(player.lives) : '🖤'; }
+      function updateJumpsHUD() { jumpsDisplay.textContent = 'Sauts: ' + '●'.repeat(player.jumpsLeft) + '○'.repeat(player.maxJumps - player.jumpsLeft); }
 
       function drawAfterimages() {
         for (let i = 0; i < afterimages.length; i++) {
@@ -654,7 +698,6 @@
       function drawNinja() {
         if (invulnTimer > 0 && Math.floor(invulnTimer * 14) % 2 === 0) return;
 
-        // Écharpe animée dorée
         if (player.scarf.length > 1) {
           ctx.save();
           ctx.strokeStyle = '#ffd166';
@@ -668,7 +711,6 @@
           ctx.restore();
         }
 
-        // Auras des bonus
         if (buffs.shield) {
           ctx.strokeStyle = 'rgba(152,245,160,0.85)';
           ctx.lineWidth = 2.5;
@@ -688,7 +730,6 @@
           ctx.beginPath(); ctx.arc(player.x, player.y - 24, 34 + Math.cos(totalClock * 14) * 3, 0, Math.PI * 2); ctx.stroke();
         }
 
-        // Rendu sprite pixel art (3px par pixel => ~48x48)
         const pxSize = 3;
         const spriteW = 16 * pxSize;
         const spriteH = NINJA_SPRITE.length * pxSize;
@@ -709,7 +750,7 @@
         ctx.restore();
       }
 
-      // --- ENTRÉES (CLAVIER, MOBILE, MANETTE/TV) ---
+      // --- ENTRÉES ---
       const keys = { left: false, right: false };
       let joyVx = 0;
       let joyTouchId = null;
@@ -837,16 +878,18 @@
         floatingTexts.push({ x, y, text, color, l: 0.9 });
       }
 
-      // --- PROJECTILES & BONUS ---
+      // --- PROJECTILES (DIFFICULTÉ REHAUSSÉE) & BONUS ---
       function spawnProjectile() {
         if (projectiles.length >= LIMITS.projectiles) return;
-        const isKunai = Math.random() < 0.38;
-        const diff = Math.min(1, survivalTime / 90);
-        const speed = (isKunai ? 290 : 215) + diff * 195 + Math.random() * 45;
+        const isKunai = Math.random() < 0.45;
+        const diff = Math.min(1, survivalTime / 65);
+        const speed = (isKunai ? 345 : 265) + diff * 255 + Math.random() * 65;
+        const vx = (Math.random() - 0.5) * (50 + diff * 110);
         projectiles.push({
           type: isKunai ? 'kunai' : 'shuriken',
           x: 24 + Math.random() * (width - 48),
           y: -24,
+          vx,
           vy: speed,
           r: isKunai ? 10 : 14,
           rot: Math.random() * 6.28
@@ -869,7 +912,7 @@
           type: info.type, color: info.color, icon: info.icon,
           x: 36 + Math.random() * (width - 72),
           y: -24,
-          vy: 125 + Math.random() * 35,
+          vy: 135 + Math.random() * 40,
           r: 17,
           p: Math.random() * 6.28
         });
@@ -882,7 +925,7 @@
           buffs.shield = true;
           addFloatingText(pw.x, pw.y, 'BOUCLIER !', pw.color);
         } else if (pw.type === 'slow') {
-          buffs.slow = 5;
+          buffs.slow = 4.5;
           addFloatingText(pw.x, pw.y, 'RALENTI !', pw.color);
         } else if (pw.type === 'double') {
           buffs.double = 6;
@@ -891,7 +934,7 @@
           buffs.magnet = 6.5;
           addFloatingText(pw.x, pw.y, 'AIMANT !', pw.color);
         } else if (pw.type === 'blade') {
-          buffs.blade = 3;
+          buffs.blade = 2.5;
           for (let i = projectiles.length - 1; i >= 0; i--) {
             spawnBurst(projectiles[i].x, projectiles[i].y, '#ff595e', 6);
             dodgedCount += buffs.double > 0 ? 2 : 1;
@@ -917,7 +960,7 @@
         sessionId += 1; clearManagedTimers(); const activeSession = sessionId;
         gameState = 'playing';
         survivalTime = 0; dodgedCount = 0; invulnTimer = 0; hitFlash = 0; screenShake = 0;
-        spawnTimer = 0.8; powerupTimer = 4.5;
+        spawnTimer = 0.55; powerupTimer = 5.2;
         projectiles = []; powerups = []; particles = []; rings = []; floatingTexts = []; afterimages = [];
         keys.left = false; keys.right = false; resetJoystick();
         resetBuffs(); initPlayer();
@@ -975,19 +1018,25 @@
       function update(dt) {
         totalClock += dt;
 
-        // Pétales & étoiles filantes toujours vivants
+        // Nuages & pétales sakura animés
+        for (let i = 0; i < clouds.length; i++) {
+          const cl = clouds[i];
+          cl.x += cl.sp * dt;
+          if (cl.x > width + 30) cl.x = -cl.w - 30;
+        }
         for (let i = 0; i < petals.length; i++) {
           const pt = petals[i];
           pt.y += pt.vy * dt;
-          pt.x += Math.sin(totalClock * 1.5 + pt.sway) * 16 * dt;
+          pt.x += Math.sin(totalClock * 1.8 + pt.sway) * 22 * dt;
+          pt.spin += pt.vspin * dt;
           if (pt.y > groundY) { pt.y = -6; pt.x = Math.random() * width; }
-          if (pt.x < -10) pt.x = width + 10;
-          if (pt.x > width + 10) pt.x = -10;
+          if (pt.x < -12) pt.x = width + 12;
+          if (pt.x > width + 12) pt.x = -12;
         }
         shootingStarTimer -= dt;
         if (shootingStarTimer <= 0 && !shootingStar) {
-          shootingStar = { x: width * (0.2 + Math.random() * 0.65), y: 20 + Math.random() * 70, vx: -340, vy: 110, a: 1 };
-          shootingStarTimer = 6 + Math.random() * 7;
+          shootingStar = { x: width * (0.2 + Math.random() * 0.65), y: 20 + Math.random() * 70, vx: -360, vy: 115, a: 1 };
+          shootingStarTimer = 5 + Math.random() * 6;
         }
         if (shootingStar) {
           shootingStar.x += shootingStar.vx * dt;
@@ -999,7 +1048,6 @@
         if (hitFlash > 0) hitFlash = Math.max(0, hitFlash - dt * 3);
         if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 38);
 
-        // Particules / anneaux / textes
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 320 * dt; p.l -= dt;
@@ -1034,7 +1082,6 @@
         if (buffs.blade > 0) buffs.blade = Math.max(0, buffs.blade - dt);
         updateBuffsHUD();
 
-        // Déplacement horizontal
         let dir = 0;
         if (keys.left) dir -= 1;
         if (keys.right) dir += 1;
@@ -1045,7 +1092,6 @@
         player.x += player.vx * dt;
         player.x = Math.max(22, Math.min(width - 22, player.x));
 
-        // Gravité & saut
         player.vy += 1550 * dt;
         player.y += player.vy * dt;
         if (player.y >= groundY) {
@@ -1058,7 +1104,6 @@
           }
         }
 
-        // Traînées (afterimages)
         player.afterimageTimer -= dt;
         if (player.afterimageTimer <= 0 && (Math.abs(player.vx) > 220 || !player.grounded)) {
           if (afterimages.length >= LIMITS.afterimages) afterimages.shift();
@@ -1066,7 +1111,6 @@
           player.afterimageTimer = 0.045;
         }
 
-        // Écharpe
         player.scarf[0].x = player.x - player.facing * 5;
         player.scarf[0].y = player.y - 31;
         for (let i = 1; i < player.scarf.length; i++) {
@@ -1076,20 +1120,28 @@
           cur.y += (prev.y + Math.sin(totalClock * 12 + i) * 2 - cur.y) * Math.min(1, dt * 16);
         }
 
-        // Apparition simple des projectiles
-        const spawnInterval = Math.max(0.32, 0.92 - survivalTime * 0.008);
+        // Cadence d'apparition plus soutenue et montée plus rapide
+        const spawnInterval = Math.max(0.20, 0.68 - survivalTime * 0.011);
         spawnTimer -= dt;
-        if (spawnTimer <= 0) { spawnProjectile(); spawnTimer = spawnInterval; }
+        if (spawnTimer <= 0) {
+          spawnProjectile();
+          // Après 18s, petite chance d'avoir un 2e projectile décalé pour garder du rythme
+          if (survivalTime > 18 && Math.random() < Math.min(0.45, (survivalTime - 18) * 0.01)) {
+            spawnProjectile();
+          }
+          spawnTimer = spawnInterval;
+        }
 
         powerupTimer -= dt;
-        if (powerupTimer <= 0) { spawnPowerup(); powerupTimer = 6 + Math.random() * 4; }
+        if (powerupTimer <= 0) { spawnPowerup(); powerupTimer = 6.5 + Math.random() * 4.5; }
 
-        // Mise à jour projectiles & collisions
         const slowFactor = buffs.slow > 0 ? 0.5 : 1;
         for (let i = projectiles.length - 1; i >= 0; i--) {
           const pr = projectiles[i];
+          pr.x += pr.vx * slowFactor * dt;
           pr.y += pr.vy * slowFactor * dt;
-          if (pr.type === 'shuriken') pr.rot += 11 * slowFactor * dt;
+          if (pr.x < 16 || pr.x > width - 16) pr.vx = -pr.vx;
+          if (pr.type === 'shuriken') pr.rot += 12 * slowFactor * dt;
 
           const dx = pr.x - player.x;
           const dy = pr.y - (player.y - 24);
@@ -1130,7 +1182,6 @@
           }
         }
 
-        // Mise à jour bonus
         for (let i = powerups.length - 1; i >= 0; i--) {
           const pw = powerups[i];
           if (buffs.magnet > 0) {
@@ -1152,7 +1203,6 @@
         }
       }
 
-      // --- DESSIN PROJECTILES, BONUS & PARTICULES ---
       function drawProjectiles() {
         for (let i = 0; i < projectiles.length; i++) {
           const pr = projectiles[i];
@@ -1228,7 +1278,6 @@
         ctx.globalAlpha = 1;
       }
 
-      // --- CLASSEMENT FIREBASE ---
       async function loadLeaderboard() {
         leaderboardList.innerHTML = '<li class="lb-message">Chargement du classement...</li>';
         try {
@@ -1278,7 +1327,6 @@
         }
       }
 
-      // --- BOUTONS ---
       startBtn.addEventListener('click', startGame);
       restartBtn.addEventListener('click', startGame);
       pauseRestartBtn.addEventListener('click', startGame);
@@ -1297,7 +1345,6 @@
       refreshLbBtn.addEventListener('click', loadLeaderboard);
       submitScoreBtn.addEventListener('click', submitScore);
 
-      // --- REDIMENSIONNEMENT ---
       function resize() {
         const container = document.getElementById('game-container');
         width = container.clientWidth || window.innerWidth;
