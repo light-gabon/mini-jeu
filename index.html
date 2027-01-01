@@ -160,6 +160,7 @@
           <div id="livesDisplay">❤️❤️❤️</div>
           <div id="jumpsDisplay">Sauts: ●●</div>
           <div id="fpsDisplay">60 FPS</div>
+          <div id="coinDisplay" class="buff-badge visible" style="color:#ffd166">🪙 0</div>
         </div>
         <div id="active-buffs">
           <div class="buff-badge" id="badgeShield" style="color:#98f5a0;border-color:rgba(152,245,160,0.5)">🛡️ Bouclier</div>
@@ -208,7 +209,17 @@
         <div class="btn-group">
           <button id="startBtn" class="btn">Jouer</button>
           <button id="openLeaderboardBtn" class="btn btn-secondary">Top 10</button>
+          <button id="openShopBtn" class="btn btn-secondary">Boutique</button>
         </div>
+      </div>
+    </div>
+
+    <div id="shopScreen" class="overlay hidden">
+      <div class="card">
+        <h1>Bou<span>tique</span></h1>
+        <p class="subtitle">🪙 <strong id="shopCoins">0</strong> pièces</p>
+        <ul id="shopList" class="leaderboard-list"></ul>
+        <div class="btn-group"><button id="closeShopBtn" class="btn btn-sm">Fermer</button></div>
       </div>
     </div>
 
@@ -243,6 +254,7 @@
         <div class="btn-group">
           <button id="restartBtn" class="btn">Rejouer</button>
           <button id="goLeaderboardBtn" class="btn btn-secondary">Top 10</button>
+          <button id="goShopBtn" class="btn btn-secondary">Boutique</button>
         </div>
       </div>
     </div>
@@ -1018,6 +1030,94 @@
 
       let shieldsTaken = 0;
 
+      // --- PIÈCES & BOUTIQUE ---
+      const SHOP_ITEMS = [
+        { id: 'shield', icon: '🛡️', name: 'Bouclier', desc: '+0,4 s de protection après un blocage' },
+        { id: 'slow',   icon: '⏳', name: 'Ralenti',  desc: '+0,8 s de durée' },
+        { id: 'double', icon: '⭐', name: 'Score x2', desc: '+1,2 s de durée' },
+        { id: 'magnet', icon: '🧲', name: 'Aimant',   desc: '+1,2 s de durée' },
+        { id: 'blade',  icon: '⚔️', name: 'Lames',    desc: '+0,5 s de durée' }
+      ];
+      const SHOP_COSTS = [20, 50, 100, 180, 300];
+      const levels = { shield: 0, slow: 0, double: 0, magnet: 0, blade: 0 };
+      let wallet = 0;
+      let coins = [];
+      let coinTimer = 1;
+
+      try {
+        wallet = parseInt(localStorage.getItem('ninjaEsquiveCoins') || '0', 10) || 0;
+        const saved = JSON.parse(localStorage.getItem('ninjaEsquiveLevels') || '{}');
+        for (const id in levels) levels[id] = Math.min(5, Math.max(0, Number(saved[id]) || 0));
+      } catch (_) {}
+
+      function saveShop() {
+        try {
+          localStorage.setItem('ninjaEsquiveCoins', String(wallet));
+          localStorage.setItem('ninjaEsquiveLevels', JSON.stringify(levels));
+        } catch (_) {}
+        document.getElementById('coinDisplay').textContent = '🪙 ' + wallet;
+      }
+
+      function renderShop() {
+        document.getElementById('shopCoins').textContent = wallet;
+        document.getElementById('shopList').innerHTML = SHOP_ITEMS.map(it => {
+          const lv = levels[it.id], cost = SHOP_COSTS[lv];
+          const btn = lv >= 5 ? '<span class="lb-score">MAX</span>'
+            : `<button class="btn btn-sm" data-buy="${it.id}" ${wallet < cost ? 'disabled' : ''}>🪙 ${cost}</button>`;
+          return `<li class="leaderboard-item"><div><div class="lb-name">${it.icon} ${it.name}</div><div class="lb-score">${'■'.repeat(lv)}${'□'.repeat(5 - lv)}</div><div class="result-label">${it.desc}</div></div>${btn}</li>`;
+        }).join('');
+      }
+
+      const shopScreen = document.getElementById('shopScreen');
+      function openShop() { renderShop(); shopScreen.classList.remove('hidden'); }
+      document.getElementById('openShopBtn').addEventListener('click', openShop);
+      document.getElementById('goShopBtn').addEventListener('click', openShop);
+      document.getElementById('closeShopBtn').addEventListener('click', () => shopScreen.classList.add('hidden'));
+      document.getElementById('shopList').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-buy]');
+        if (!b) return;
+        const id = b.dataset.buy, cost = SHOP_COSTS[levels[id]];
+        if (levels[id] >= 5 || wallet < cost) return;
+        wallet -= cost;
+        levels[id] += 1;
+        saveShop();
+        renderShop();
+        playSound(640, 0.14, 'sine', 0.06, 980);
+      });
+      saveShop();
+
+      function updateCoins(dt) {
+        coinTimer -= dt;
+        if (coinTimer <= 0) {
+          if (coins.length < 30) coins.push({ x: 30 + Math.random() * (width - 60), y: -12 });
+          coinTimer = 0.9 + Math.random() * 0.9;
+        }
+        for (let i = coins.length - 1; i >= 0; i--) {
+          const c = coins[i];
+          const dx = player.x - c.x, dy = player.y - 24 - c.y;
+          const d = Math.hypot(dx, dy) || 1;
+          if (buffs.magnet > 0 && d < 260) { c.x += dx / d * 360 * dt; c.y += dy / d * 360 * dt; }
+          c.y += 150 * dt;
+          if (d < 30) {
+            wallet += 1;
+            coins.splice(i, 1);
+            saveShop();
+            playSound(880, 0.06, 'sine', 0.04, 1200);
+          } else if (c.y > groundY) coins.splice(i, 1);
+        }
+      }
+
+      function drawCoins() {
+        for (let i = 0; i < coins.length; i++) {
+          const c = coins[i];
+          const w = 4 + Math.abs(Math.sin(totalClock * 6 + i)) * 8;
+          ctx.fillStyle = '#ffd166';
+          ctx.fillRect(c.x - w / 2, c.y - 6, w, 12);
+          ctx.fillStyle = '#fff3b0';
+          ctx.fillRect(c.x - w / 4, c.y - 3, w / 2, 6);
+        }
+      }
+
       function spawnPowerup() {
         if (powerups.length >= LIMITS.powerups) return;
         const shieldsUsed = shieldsTaken + powerups.filter(p => p.type === 'shield').length;
@@ -1041,16 +1141,16 @@
           shieldsTaken += 1;
           addFloatingText(pw.x, pw.y, 'BOUCLIER !', pw.color);
         } else if (pw.type === 'slow') {
-          buffs.slow = 4.5;
+          buffs.slow = 4.5 + levels.slow * 0.8;
           addFloatingText(pw.x, pw.y, 'RALENTI !', pw.color);
         } else if (pw.type === 'double') {
-          buffs.double = 6;
+          buffs.double = 6 + levels.double * 1.2;
           addFloatingText(pw.x, pw.y, 'SCORE x2 !', pw.color);
         } else if (pw.type === 'magnet') {
-          buffs.magnet = 6.5;
+          buffs.magnet = 6.5 + levels.magnet * 1.2;
           addFloatingText(pw.x, pw.y, 'AIMANT !', pw.color);
         } else if (pw.type === 'blade') {
-          buffs.blade = 2.5;
+          buffs.blade = 2.5 + levels.blade * 0.5;
           for (let i = projectiles.length - 1; i >= 0; i--) {
             spawnBurst(projectiles[i].x, projectiles[i].y, '#ff595e', 6);
             dodgedCount += buffs.double > 0 ? 2 : 1;
@@ -1074,6 +1174,8 @@
       // --- ÉTATS DU JEU ---
       function startGame() {
         shieldsTaken = 0;
+        coins = []; coinTimer = 1;
+        shopScreen.classList.add('hidden');
         sessionId += 1; clearManagedTimers(); const activeSession = sessionId;
         gameState = 'playing';
         survivalTime = 0; dodgedCount = 0; invulnTimer = 0; hitFlash = 0; screenShake = 0;
@@ -1249,6 +1351,8 @@
           spawnTimer = spawnInterval;
         }
 
+        updateCoins(dt);
+
         powerupTimer -= dt;
         if (powerupTimer <= 0) { spawnPowerup(); powerupTimer = 6.5 + Math.random() * 4.5; }
 
@@ -1275,6 +1379,7 @@
             projectiles.splice(i, 1);
             if (buffs.shield) {
               buffs.shield = false;
+              invulnTimer = Math.max(invulnTimer, levels.shield * 0.4);
               updateBuffsHUD();
               addRing(player.x, player.y - 24, '#98f5a0');
               addFloatingText(player.x, player.y - 50, 'BLOQUÉ !', '#98f5a0');
@@ -1498,6 +1603,7 @@
           ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
         }
         drawBackground();
+        drawCoins();
         drawPowerups();
         drawProjectiles();
         if (gameState !== 'gameover') {
