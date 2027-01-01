@@ -129,8 +129,23 @@
     }
     @media (min-width: 1400px) { #game-container { max-width: 1100px; } }
   </style>
+  <style>
+    #loader{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:linear-gradient(180deg,#1a0b2e,#050208);transition:opacity .4s ease}
+    #loader.done{opacity:0;pointer-events:none}
+    #loader svg{width:86px;height:86px;animation:ldPulse 1.2s ease-in-out infinite}
+    #loader .ld-bar{width:150px;height:4px;border-radius:4px;overflow:hidden;background:rgba(152,245,160,.18)}
+    #loader .ld-bar i{display:block;height:100%;background:#98f5a0;transform-origin:left;animation:ldFill .7s ease-out forwards}
+    #loader p{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#b3a4c9}
+    @keyframes ldPulse{50%{transform:scale(1.08) rotate(3deg);filter:drop-shadow(0 0 14px rgba(152,245,160,.6))}}
+    @keyframes ldFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  </style>
 </head>
 <body>
+  <div id="loader">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1a0b2e"/><path d="M10 30 Q12 8 32 8 Q52 8 54 30 L49 51 Q32 62 15 51Z" fill="#2d1b45" stroke="#98f5a0" stroke-width="2.5"/><path d="M13 29 Q32 22 51 29 L49 39 Q32 34 15 39Z" fill="#98f5a0"/><path d="M20 45 Q32 40 44 45" fill="none" stroke="#98f5a0" stroke-width="2"/><path d="M21 33 L27 33 M37 33 L43 33" stroke="#1a0b2e" stroke-width="3.5" stroke-linecap="round"/></svg>
+    <div class="ld-bar"><i></i></div>
+    <p>Chargement</p>
+  </div>
   <div id="game-container">
     <canvas id="gameCanvas"></canvas>
     <audio id="backgroundMusic" src="musique.mp3" loop preload="none"></audio>
@@ -565,18 +580,30 @@
         // Branches de sakura animées dans les coins hauts
         for (let i = 0; i < sakuraClusters.length; i++) drawSakuraBranch(sakuraClusters[i]);
 
-        // Silhouette pagode japonaise à 3 étages
+        // Pagode japonaise détaillée à 3 étages
         const tx = width * 0.19;
-        const sil = '#0d0618';
-        ctx.fillStyle = sil;
-        ctx.fillRect(tx - 22, groundY - 108, 44, 108);
-        drawPagodaRoof(tx, groundY - 104, 84, 21, sil);
-        drawPagodaRoof(tx, groundY - 72, 70, 17, sil);
-        drawPagodaRoof(tx, groundY - 40, 56, 14, sil);
-        const winGlow = 0.4 + 0.25 * Math.sin(totalClock * 3);
-        ctx.fillStyle = `rgba(255, 209, 102, ${winGlow.toFixed(2)})`;
-        ctx.fillRect(tx - 4, groundY - 88, 8, 8);
-        ctx.fillRect(tx - 4, groundY - 56, 8, 8);
+        const k = Math.min(1.25, Math.max(0.75, groundY / 520));
+        const winGlow = 0.55 + 0.2 * Math.sin(totalClock * 3);
+        ctx.save();
+        ctx.translate(tx, groundY - 20);
+        ctx.scale(k, k);
+        const floors = [[74, 0], [62, -46], [50, -92]];
+        for (let i = 0; i < floors.length; i++) {
+          const w = floors[i][0], y = floors[i][1];
+          ctx.fillStyle = '#150a26';
+          ctx.fillRect(-w / 2, y - 30, w, 30);
+          ctx.fillStyle = 'rgba(255, 209, 102, ' + winGlow.toFixed(2) + ')';
+          for (let j = -1; j <= 1; j++) ctx.fillRect(j * w * 0.27 - 4, y - 22, 8, 11);
+          ctx.fillStyle = '#2d1b45';
+          ctx.fillRect(-w / 2 - 4, y - 7, w + 8, 3);
+          drawPagodaRoof(0, y - 30, w + 40, 18, '#2d1b45');
+          ctx.fillStyle = 'rgba(152, 245, 160, 0.55)';
+          ctx.fillRect(-(w + 40) * 0.45, y - 29, (w + 40) * 0.9, 1.5);
+        }
+        ctx.fillStyle = '#98f5a0';
+        ctx.fillRect(-1.5, -168, 3, 30);
+        for (let i = 0; i < 3; i++) ctx.fillRect(-7 + i, -162 + i * 7, 14 - i * 2, 2.5);
+        ctx.restore();
 
         // Toits de village & petits arbres sakura en silhouette au sol
         const roofCol = '#110720';
@@ -584,6 +611,16 @@
         ctx.fillRect(0, groundY - 24, width, 24);
         drawPagodaRoof(width * 0.48, groundY - 24, 92, 17, roofCol);
         drawPagodaRoof(width * 0.72, groundY - 24, 78, 15, roofCol);
+
+        // Massifs de sakura au pied de la pagode et du village
+        const bushes = [0.05, 0.12, 0.27, 0.34, 0.6, 0.86];
+        for (let i = 0; i < bushes.length; i++) {
+          const bx = width * bushes[i], by = groundY - 16;
+          ctx.fillStyle = '#5e2d52';
+          ctx.beginPath(); ctx.arc(bx - 16, by, 14, 0, Math.PI * 2); ctx.arc(bx + 14, by + 2, 15, 0, Math.PI * 2); ctx.arc(bx, by - 9, 18, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255, 165, 200, 0.35)';
+          ctx.beginPath(); ctx.arc(bx - 4, by - 15, 9, 0, Math.PI * 2); ctx.fill();
+        }
 
         // Lanternes flottantes animées
         for (let i = 0; i < lanterns.length; i++) {
@@ -639,32 +676,37 @@
       };
 
       const NINJA_PALETTE = {
-        'K': '#120820',
-        'P': '#2d1b45',
-        'D': '#1f1133',
-        'G': '#98f5a0',
-        'W': '#f4f7f5',
-        'O': '#ffd166',
-        'S': '#8a99ad'
+        'K': '#0a0512', 'P': '#3f2a63', 'D': '#231339', 'G': '#98f5a0',
+        'W': '#f4f7f5', 'O': '#ffd166', 'S': '#a9b8cc', 'F': '#e0a98a'
       };
 
       const NINJA_SPRITE = [
-        '..........SO....',
-        '.........SS.....',
-        '....KKKKKK......',
-        '...KPPPPPPK.....',
-        '...KGGGGGGK.....',
-        '...KWWKKWWK.....',
-        '...KPPPPPPK.....',
-        '....KKKKKK......',
-        '...KDDDDDDK.....',
-        '..KPPPPPPPPK....',
-        '..KPGPPPPGPK....',
-        '..KPPDDDDPPK....',
-        '...KPPPPPPK.....',
-        '...KKK..KKK.....',
-        '..KDDK..KDDK....',
-        '..KKKK..KKKK....'
+        '..OS....................',
+        '...OS...KKKKKK..........',
+        '....OSKKPPPPPPKK........',
+        '.....KPPPPPPPPPPK.......',
+        '.....KPPGGGGGGGGK.......',
+        '....KPPDDFFFFFFDK.......',
+        '....KPPDFWKFFWKFK.......',
+        '....KPPDDDDDDDDDK.......',
+        '.....KPDDDDDDDDK........',
+        '......KGGGGGGGGK........',
+        '....KKPPGGGGGGPPKK......',
+        '...KPPPPPGGGGPPPPPK.....',
+        '..KPPKPPPPDDPPPPKPPK....',
+        '..KPPKPPPDDPPPPPKPPK....',
+        '..KDDKPPDDPPPPPPKDDK....',
+        '..KFFKGGGGGGGGGGKFFKSS..',
+        '...KKKPPPGGPPPPPKK..SSSW',
+        '.....KPPPGPPPPPPK.....SW',
+        '.....KPPPPKKPPPPK.......',
+        '....KPPPPK..KPPPPK......',
+        '....KPPPK....KPPPK......',
+        '....KDDDK....KDDDK......',
+        '....KGDGK....KGDGK......',
+        '....KDDDK....KDDDK......',
+        '...KDDDDK....KDDDDK.....',
+        '...KKKKKK....KKKKKK.....'
       ];
 
       function initPlayer() {
@@ -730,8 +772,8 @@
           ctx.beginPath(); ctx.arc(player.x, player.y - 24, 34 + Math.cos(totalClock * 14) * 3, 0, Math.PI * 2); ctx.stroke();
         }
 
-        const pxSize = 3;
-        const spriteW = 16 * pxSize;
+        const pxSize = 2;
+        const spriteW = NINJA_SPRITE[0].length * pxSize;
         const spriteH = NINJA_SPRITE.length * pxSize;
         const bob = (player.grounded && Math.abs(player.vx) > 20) ? Math.sin(totalClock * 18) * 2.2 : 0;
 
@@ -1400,6 +1442,14 @@
       lastTime = performance.now();
       requestAnimationFrame(loop);
     })();
+  </script>
+  <script>
+    setTimeout(() => {
+      const el = document.getElementById('loader');
+      if (!el) return;
+      el.classList.add('done');
+      setTimeout(() => el.remove(), 450);
+    }, 700);
   </script>
 </body>
 </html>
