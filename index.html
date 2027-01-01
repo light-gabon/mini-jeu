@@ -15,8 +15,8 @@
       --text-main: #f4f7f5;
       --text-muted: #b3a4c9;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
-    input { user-select: text; -webkit-user-select: text; touch-action: auto; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+    input, select { user-select: text; -webkit-user-select: text; touch-action: auto; }
     body {
       background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
       color: var(--text-main);
@@ -55,6 +55,8 @@
     .subtitle { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px; }
     .instructions { background: rgba(5,2,8,0.55); border-left: 3px solid var(--accent); border-radius: 10px; padding: 12px 16px; text-align: left; font-size: 13.5px; color: #e4dff0; margin-bottom: 22px; line-height: 1.6; }
     .instructions strong { color: var(--accent); }
+    .lang-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: rgba(5,2,8,0.55); border: 1px solid rgba(152,245,160,0.25); border-radius: 12px; padding: 10px 14px; margin-bottom: 18px; font-size: 13px; color: var(--text-muted); }
+    .lang-select { background: rgba(26,11,46,0.92); color: var(--accent); border: 1px solid rgba(152,245,160,0.45); border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 700; outline: none; cursor: pointer; }
     .btn-group { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
     .btn { background: var(--accent); color: #0d0618; border: none; padding: 13px 32px; font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.8px; border-radius: 50px; cursor: pointer; box-shadow: 0 6px 22px var(--accent-glow); transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease; }
     .btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.03); box-shadow: 0 8px 30px rgba(152,245,160,0.72); }
@@ -144,7 +146,7 @@
   <div id="loader">
     <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1a0b2e"/><path d="M10 30 Q12 8 32 8 Q52 8 54 30 L49 51 Q32 62 15 51Z" fill="#2d1b45" stroke="#98f5a0" stroke-width="2.5"/><path d="M13 29 Q32 22 51 29 L49 39 Q32 34 15 39Z" fill="#98f5a0"/><path d="M20 45 Q32 40 44 45" fill="none" stroke="#98f5a0" stroke-width="2"/><path d="M21 33 L27 33 M37 33 L43 33" stroke="#1a0b2e" stroke-width="3.5" stroke-linecap="round"/></svg>
     <div class="ld-bar"><i></i></div>
-    <p>Chargement</p>
+    <p id="loaderText">Chargement</p>
   </div>
   <div id="game-container">
     <canvas id="gameCanvas"></canvas>
@@ -153,7 +155,7 @@
     <div id="hud">
       <div class="hud-left">
         <div class="stat-box">
-          <div class="stat-label">Survie</div>
+          <div class="stat-label" id="hudTimeLabel">Survie</div>
           <div class="stat-value" id="timeDisplay">0.0s</div>
         </div>
         <div class="hud-status-row">
@@ -163,7 +165,7 @@
           <div id="coinDisplay" class="buff-badge visible" style="color:#ffd166">🪙 0</div>
         </div>
         <div id="active-buffs">
-          <div class="buff-badge" id="badgeShield" style="color:#98f5a0;border-color:rgba(152,245,160,0.5)">🛡️ Bouclier</div>
+          <div class="buff-badge" id="badgeShield" style="color:#98f5a0;border-color:rgba(152,245,160,0.5)">🛡️ <span id="badgeShieldText">Bouclier</span></div>
           <div class="buff-badge" id="badgeSlow" style="color:#70d6ff;border-color:rgba(112,214,255,0.5)">⏳ <span id="slowTimer">0.0s</span></div>
           <div class="buff-badge" id="badgeDouble" style="color:#ffd166;border-color:rgba(255,209,102,0.5)">⭐ x2 <span id="doubleTimer">0.0s</span></div>
           <div class="buff-badge" id="badgeMagnet" style="color:#c77dff;border-color:rgba(199,125,255,0.5)">🧲 <span id="magnetTimer">0.0s</span></div>
@@ -174,7 +176,7 @@
       <div class="hud-right">
         <div class="hud-right-row">
           <div class="stat-box">
-            <div class="stat-label">Esquives</div>
+            <div class="stat-label" id="hudDodgeLabel">Esquives</div>
             <div class="stat-value" id="dodgeDisplay">0</div>
           </div>
           <button id="soundBtn" class="sound-btn" title="Couper / Activer le son" aria-label="Son">🔊</button>
@@ -198,13 +200,22 @@
     <div id="startScreen" class="overlay">
       <div class="card">
         <h1>Ninja <span>Esquive</span></h1>
-        <p class="subtitle">
+        <p class="subtitle" id="startSubtitle">
           La nuit tombe sur le village... Des assassins invisibles frappent depuis les ombres. Esquive leurs lames et survis jusqu'à l'aube.
         </p>
-        <div class="instructions">
+        <div class="instructions" id="startInstructions">
           <strong>PC :</strong> Flèches / WASD / ZQSD pour bouger, <strong>↑ / Espace</strong> pour sauter (double saut), <strong>P / Échap</strong> pour pause.<br>
           <strong>Mobile :</strong> Joystick à gauche, boutons <strong>Saut</strong> et <strong>2x Saut</strong> à droite.<br>
           <strong>TV / Manette :</strong> Directionnelles + OK/A.
+        </div>
+        <div class="lang-row">
+          <label for="langSelectStart" id="langLabelStart">Langue</label>
+          <select id="langSelectStart" class="lang-select">
+            <option value="fr">Français</option>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="ja">日本語</option>
+          </select>
         </div>
         <div class="btn-group">
           <button id="startBtn" class="btn">Jouer</button>
@@ -216,8 +227,8 @@
 
     <div id="shopScreen" class="overlay hidden">
       <div class="card">
-        <h1>Bou<span>tique</span></h1>
-        <p class="subtitle">🪙 <strong id="shopCoins">0</strong> pièces</p>
+        <h1 id="shopTitle">Bou<span>tique</span></h1>
+        <p class="subtitle">🪙 <strong id="shopCoins">0</strong> <span id="shopCoinsLabel">pièces</span></p>
         <ul id="shopList" class="leaderboard-list"></ul>
         <div class="btn-group"><button id="closeShopBtn" class="btn btn-sm">Fermer</button></div>
       </div>
@@ -225,8 +236,17 @@
 
     <div id="pauseScreen" class="overlay hidden">
       <div class="card">
-        <h1>En <span>Pause</span></h1>
-        <p class="subtitle">Prends ton souffle, shinobi. Les lames t'attendent.</p>
+        <h1 id="pauseTitle">En <span>Pause</span></h1>
+        <p class="subtitle" id="pauseSubtitle">Prends ton souffle, shinobi. Les lames t'attendent.</p>
+        <div class="lang-row">
+          <label for="langSelectPause" id="langLabelPause">Langue</label>
+          <select id="langSelectPause" class="lang-select">
+            <option value="fr">Français</option>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="ja">日本語</option>
+          </select>
+        </div>
         <div class="btn-group">
           <button id="resumeBtn" class="btn">Reprendre</button>
           <button id="pauseRestartBtn" class="btn btn-secondary">Recommencer</button>
@@ -238,13 +258,13 @@
       <div class="card">
         <h1>Game <span>Over</span></h1>
         <div class="results-grid">
-          <div class="result-item"><div class="result-label">Survie</div><div class="result-val" id="finalTime">0.0s</div></div>
-          <div class="result-item"><div class="result-label">Esquives</div><div class="result-val" id="finalDodged">0</div></div>
-          <div class="result-item best"><div class="result-label">Record Survie</div><div class="result-val" id="bestTime">0.0s</div></div>
-          <div class="result-item best"><div class="result-label">Record Esquives</div><div class="result-val" id="bestDodged">0</div></div>
+          <div class="result-item"><div class="result-label" id="resTimeLabel">Survie</div><div class="result-val" id="finalTime">0.0s</div></div>
+          <div class="result-item"><div class="result-label" id="resDodgeLabel">Esquives</div><div class="result-val" id="finalDodged">0</div></div>
+          <div class="result-item best"><div class="result-label" id="bestTimeLabel">Record Survie</div><div class="result-val" id="bestTime">0.0s</div></div>
+          <div class="result-item best"><div class="result-label" id="bestDodgeLabel">Record Esquives</div><div class="result-val" id="bestDodged">0</div></div>
         </div>
         <div class="score-submit-box">
-          <div class="score-submit-label">Enregistrer dans le Top 10 en ligne</div>
+          <div class="score-submit-label" id="submitLabel">Enregistrer dans le Top 10 en ligne</div>
           <div class="score-submit-row">
             <input id="pseudoInput" type="text" maxlength="12" placeholder="Ton pseudo (max 12)" />
             <button id="submitScoreBtn" class="btn btn-sm">Envoyer</button>
@@ -276,6 +296,235 @@
       const FIREBASE_URL = 'https://ninja-esquive-default-rtdb.firebaseio.com/leaderboard.json';
       const LIMITS = { projectiles: 65, powerups: 20, particles: 180, rings: 40, floatingTexts: 40, afterimages: 16 };
 
+      const I18N = {
+        fr: {
+          docLang: 'fr',
+          loader: 'Chargement',
+          time: 'Survie',
+          dodges: 'Esquives',
+          jumps: 'Sauts',
+          shield: 'Bouclier',
+          coinsWord: 'pièces',
+          story: '« La nuit tombe sur le village... Des assassins invisibles frappent depuis les ombres. Esquive leurs lames et survis jusqu\'à l\'aube. »',
+          jumpBtn: 'Saut',
+          doubleJumpBtn: '2x Saut',
+          startSub: 'La nuit tombe sur le village... Des assassins invisibles frappent depuis les ombres. Esquive leurs lames et survis jusqu\'à l\'aube.',
+          instructions: '<strong>PC :</strong> Flèches / WASD / ZQSD pour bouger, <strong>↑ / Espace</strong> pour sauter (double saut), <strong>P / Échap</strong> pour pause.<br><strong>Mobile :</strong> Joystick à gauche, boutons <strong>Saut</strong> et <strong>2x Saut</strong> à droite.<br><strong>TV / Manette :</strong> Directionnelles + OK/A.',
+          langLabel: 'Langue',
+          play: 'Jouer',
+          top10: 'Top 10',
+          shop: 'Boutique',
+          shopTitle: 'Bou<span>tique</span>',
+          close: 'Fermer',
+          refresh: 'Actualiser',
+          pauseTitle: 'En <span>Pause</span>',
+          pauseSub: 'Prends ton souffle, shinobi. Les lames t\'attendent.',
+          resume: 'Reprendre',
+          restart: 'Recommencer',
+          replay: 'Rejouer',
+          bestTime: 'Record Survie',
+          bestDodges: 'Record Esquives',
+          submitLabel: 'Enregistrer dans le Top 10 en ligne',
+          pseudoPlaceholder: 'Ton pseudo (max 12)',
+          send: 'Envoyer',
+          lbLoading: 'Chargement du classement...',
+          lbEmpty: 'Aucun score enregistré. Sois le premier !',
+          lbError: 'Impossible de charger le classement.',
+          enterPseudo: 'Entre un pseudo d’abord !',
+          sending: 'Envoi...',
+          sentOk: 'Score envoyé au Top 10 !',
+          sendErr: 'Erreur réseau, réessaie.',
+          txtShield: 'BOUCLIER !',
+          txtSlow: 'RALENTI !',
+          txtDouble: 'SCORE x2 !',
+          txtMagnet: 'AIMANT !',
+          txtBlade: 'VAGUE !',
+          txtHeal: '+1 VIE !',
+          txtBonusDodge: '+5 ESQUIVES !',
+          txtBlocked: 'BLOQUÉ !',
+          txtHit: '-1 VIE',
+          shopItems: {
+            shield: { name: 'Bouclier', desc: '+0,4 s de protection après un blocage' },
+            slow:   { name: 'Ralenti',  desc: '+0,8 s de durée' },
+            double: { name: 'Score x2', desc: '+1,2 s de durée' },
+            magnet: { name: 'Aimant',   desc: '+1,2 s de durée' },
+            blade:  { name: 'Lames',    desc: '+0,5 s de durée' }
+          }
+        },
+        en: {
+          docLang: 'en',
+          loader: 'Loading',
+          time: 'Survival',
+          dodges: 'Dodges',
+          jumps: 'Jumps',
+          shield: 'Shield',
+          coinsWord: 'coins',
+          story: '“Night falls over the village... Invisible assassins strike from the shadows. Dodge their blades and survive until dawn.”',
+          jumpBtn: 'Jump',
+          doubleJumpBtn: '2x Jump',
+          startSub: 'Night falls over the village... Invisible assassins strike from the shadows. Dodge their blades and survive until dawn.',
+          instructions: '<strong>PC:</strong> Arrows / WASD / ZQSD to move, <strong>↑ / Space</strong> to jump (double jump), <strong>P / Esc</strong> to pause.<br><strong>Mobile:</strong> Left joystick, <strong>Jump</strong> and <strong>2x Jump</strong> buttons on the right.<br><strong>TV / Controller:</strong> D-pad + OK/A.',
+          langLabel: 'Language',
+          play: 'Play',
+          top10: 'Top 10',
+          shop: 'Shop',
+          shopTitle: 'Sh<span>op</span>',
+          close: 'Close',
+          refresh: 'Refresh',
+          pauseTitle: 'Pau<span>sed</span>',
+          pauseSub: 'Catch your breath, shinobi. The blades await.',
+          resume: 'Resume',
+          restart: 'Restart',
+          replay: 'Play Again',
+          bestTime: 'Best Survival',
+          bestDodges: 'Best Dodges',
+          submitLabel: 'Submit to Online Top 10',
+          pseudoPlaceholder: 'Your nickname (max 12)',
+          send: 'Send',
+          lbLoading: 'Loading leaderboard...',
+          lbEmpty: 'No scores yet. Be the first!',
+          lbError: 'Could not load leaderboard.',
+          enterPseudo: 'Enter a nickname first!',
+          sending: 'Sending...',
+          sentOk: 'Score sent to Top 10!',
+          sendErr: 'Network error, try again.',
+          txtShield: 'SHIELD!',
+          txtSlow: 'SLOW MO!',
+          txtDouble: 'SCORE x2!',
+          txtMagnet: 'MAGNET!',
+          txtBlade: 'BLADE WAVE!',
+          txtHeal: '+1 LIFE!',
+          txtBonusDodge: '+5 DODGES!',
+          txtBlocked: 'BLOCKED!',
+          txtHit: '-1 LIFE',
+          shopItems: {
+            shield: { name: 'Shield',   desc: '+0.4s protection after block' },
+            slow:   { name: 'Slow Mo',  desc: '+0.8s duration' },
+            double: { name: 'Score x2', desc: '+1.2s duration' },
+            magnet: { name: 'Magnet',   desc: '+1.2s duration' },
+            blade:  { name: 'Blades',   desc: '+0.5s duration' }
+          }
+        },
+        es: {
+          docLang: 'es',
+          loader: 'Cargando',
+          time: 'Supervivencia',
+          dodges: 'Esquivas',
+          jumps: 'Saltos',
+          shield: 'Escudo',
+          coinsWord: 'monedas',
+          story: '«Cae la noche sobre el pueblo... Asesinos invisibles atacan desde las sombras. Esquiva sus hojas y sobrevive hasta el alba.»',
+          jumpBtn: 'Salto',
+          doubleJumpBtn: '2x Salto',
+          startSub: 'Cae la noche sobre el pueblo... Asesinos invisibles atacan desde las sombras. Esquiva sus hojas y sobrevive hasta el alba.',
+          instructions: '<strong>PC:</strong> Flechas / WASD / ZQSD para moverte, <strong>↑ / Espacio</strong> para saltar (doble salto), <strong>P / Esc</strong> para pausar.<br><strong>Móvil:</strong> Joystick a la izquierda, botones <strong>Salto</strong> y <strong>2x Salto</strong> a la derecha.<br><strong>TV / Mando:</strong> Cruceta + OK/A.',
+          langLabel: 'Idioma',
+          play: 'Jugar',
+          top10: 'Top 10',
+          shop: 'Tienda',
+          shopTitle: 'Tien<span>da</span>',
+          close: 'Cerrar',
+          refresh: 'Actualizar',
+          pauseTitle: 'En Pau<span>sa</span>',
+          pauseSub: 'Recupera el aliento, shinobi. Las hojas te esperan.',
+          resume: 'Reanudar',
+          restart: 'Reiniciar',
+          replay: 'Jugar de nuevo',
+          bestTime: 'Récord Tiempo',
+          bestDodges: 'Récord Esquivas',
+          submitLabel: 'Guardar en el Top 10 en línea',
+          pseudoPlaceholder: 'Tu apodo (máx. 12)',
+          send: 'Enviar',
+          lbLoading: 'Cargando clasificación...',
+          lbEmpty: 'Aún no hay puntuaciones. ¡Sé el primero!',
+          lbError: 'No se pudo cargar la clasificación.',
+          enterPseudo: '¡Escribe un apodo primero!',
+          sending: 'Enviando...',
+          sentOk: '¡Puntuación enviada al Top 10!',
+          sendErr: 'Error de red, inténtalo de nuevo.',
+          txtShield: '¡ESCUDO!',
+          txtSlow: '¡LENTO!',
+          txtDouble: '¡PUNTOS x2!',
+          txtMagnet: '¡IMÁN!',
+          txtBlade: '¡OLA DE HOJAS!',
+          txtHeal: '¡+1 VIDA!',
+          txtBonusDodge: '¡+5 ESQUIVAS!',
+          txtBlocked: '¡BLOQUEADO!',
+          txtHit: '-1 VIDA',
+          shopItems: {
+            shield: { name: 'Escudo',   desc: '+0.4 s de protección tras bloquear' },
+            slow:   { name: 'Lento',    desc: '+0.8 s de duración' },
+            double: { name: 'Puntos x2',desc: '+1.2 s de duración' },
+            magnet: { name: 'Imán',     desc: '+1.2 s de duración' },
+            blade:  { name: 'Hojas',    desc: '+0.5 s de duración' }
+          }
+        },
+        ja: {
+          docLang: 'ja',
+          loader: '読み込み中',
+          time: '生存時間',
+          dodges: '回避数',
+          jumps: 'ジャンプ',
+          shield: 'シールド',
+          coinsWord: 'コイン',
+          story: '「村に夜が訪れる…影から忍び寄る刺客。刃をかわし、夜明けまで生き延びろ。」',
+          jumpBtn: 'ジャンプ',
+          doubleJumpBtn: '2段跳び',
+          startSub: '村に夜が訪れる…影から忍び寄る刺客。刃をかわし、夜明けまで生き延びろ。',
+          instructions: '<strong>PC：</strong>矢印 / WASD / ZQSDで移動、<strong>↑ / Space</strong>でジャンプ（2段ジャンプ可）、<strong>P / Esc</strong>でポーズ。<br><strong>スマホ：</strong>左スティック、右に<strong>ジャンプ</strong>／<strong>2段跳び</strong>ボタン。<br><strong>TV / コントローラー：</strong>十字キー + 決定/A。',
+          langLabel: '言語',
+          play: '遊ぶ',
+          top10: 'トップ10',
+          shop: 'ショップ',
+          shopTitle: 'ショッ<span>プ</span>',
+          close: '閉じる',
+          refresh: '更新',
+          pauseTitle: '一時<span>停止</span>',
+          pauseSub: '息を整えろ、シノビ。刃が迫っている。',
+          resume: '再開',
+          restart: 'やり直す',
+          replay: 'もう一度遊ぶ',
+          bestTime: '最長生存',
+          bestDodges: '最大回避',
+          submitLabel: 'オンライン トップ10に登録',
+          pseudoPlaceholder: 'ニックネーム（最大12文字）',
+          send: '送信',
+          lbLoading: 'ランキングを読み込み中...',
+          lbEmpty: 'まだ記録がありません。一番乗りを目指そう！',
+          lbError: 'ランキングを読み込めませんでした。',
+          enterPseudo: 'ニックネームを入力してください！',
+          sending: '送信中...',
+          sentOk: 'トップ10に送信しました！',
+          sendErr: '通信エラー。再試行してください。',
+          txtShield: 'シールド！',
+          txtSlow: 'スロー！',
+          txtDouble: 'スコア x2！',
+          txtMagnet: 'マグネット！',
+          txtBlade: '刃の波動！',
+          txtHeal: '+1 ライフ！',
+          txtBonusDodge: '+5 回避！',
+          txtBlocked: '防御成功！',
+          txtHit: '-1 ライフ',
+          shopItems: {
+            shield: { name: 'シールド',     desc: '防御後の無敵時間 +0.4秒' },
+            slow:   { name: 'スロー',       desc: '効果時間 +0.8秒' },
+            double: { name: 'スコア x2',    desc: '効果時間 +1.2秒' },
+            magnet: { name: 'マグネット',   desc: '効果時間 +1.2秒' },
+            blade:  { name: '刃の波動',     desc: '効果時間 +0.5秒' }
+          }
+        }
+      };
+
+      let currentLang = 'fr';
+      try {
+        const savedLang = localStorage.getItem('ninjaEsquiveLang');
+        if (savedLang && I18N[savedLang]) currentLang = savedLang;
+      } catch (_) {}
+
+      function t(key) {
+        return (I18N[currentLang] && I18N[currentLang][key]) || I18N.fr[key] || '';
+      }
+
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
       const bgMusic = document.getElementById('backgroundMusic');
@@ -289,6 +538,7 @@
       const storyBanner = document.getElementById('story-banner');
 
       const badgeShield = document.getElementById('badgeShield');
+      const badgeShieldText = document.getElementById('badgeShieldText');
       const badgeSlow = document.getElementById('badgeSlow');
       const slowTimerEl = document.getElementById('slowTimer');
       const badgeDouble = document.getElementById('badgeDouble');
@@ -302,6 +552,7 @@
       const pauseScreen = document.getElementById('pauseScreen');
       const gameOverScreen = document.getElementById('gameOverScreen');
       const leaderboardScreen = document.getElementById('leaderboardScreen');
+      const shopScreen = document.getElementById('shopScreen');
 
       const startBtn = document.getElementById('startBtn');
       const openLeaderboardBtn = document.getElementById('openLeaderboardBtn');
@@ -328,6 +579,9 @@
       const jumpBtn = document.getElementById('jumpBtn');
       const doubleJumpBtn = document.getElementById('doubleJumpBtn');
 
+      const langSelectStart = document.getElementById('langSelectStart');
+      const langSelectPause = document.getElementById('langSelectPause');
+
       let width = 800, height = 600, groundY = 510;
       let gameState = 'start';
       let lastTime = 0;
@@ -347,6 +601,16 @@
       let invulnTimer = 0;
       let hitFlash = 0;
 
+      // --- PLAYLIST PROGRESSIVE DE 5 MUSIQUES ---
+      const MUSIC_TRACKS = [
+        { unlockSec: 0,   src: 'musique.mp3'  },
+        { unlockSec: 20,  src: 'musique2.mp3' },
+        { unlockSec: 45,  src: 'musique3.mp3' },
+        { unlockSec: 75,  src: 'musique4.mp3' },
+        { unlockSec: 110, src: 'musique5.mp3' }
+      ];
+      let currentTrackIndex = -1;
+
       let soundEnabled = true;
       let audioCtx = null;
       let lastSoundAt = 0;
@@ -362,16 +626,39 @@
       function updateSoundUI() { soundBtn.textContent = soundEnabled ? '🔊' : '🔇'; }
       updateSoundUI();
 
-      function startBackgroundMusic() {
-        if (!soundEnabled) return;
+      function syncProgressiveMusic(forcePlay = false) {
+        if (!soundEnabled || gameState !== 'playing') return;
+        let targetIdx = 0;
+        for (let i = MUSIC_TRACKS.length - 1; i >= 0; i--) {
+          if (survivalTime >= MUSIC_TRACKS[i].unlockSec) {
+            targetIdx = i;
+            break;
+          }
+        }
+        const trackChanged = targetIdx !== currentTrackIndex;
+        currentTrackIndex = targetIdx;
         try {
           bgMusic.volume = 0.22;
-          const p = bgMusic.play();
-          if (p && p.catch) p.catch(() => {});
+          if (trackChanged || !bgMusic.getAttribute('src')) {
+            bgMusic.src = MUSIC_TRACKS[currentTrackIndex].src;
+            const p = bgMusic.play();
+            if (p && p.catch) p.catch(() => {});
+          } else if (forcePlay || bgMusic.paused) {
+            const p = bgMusic.play();
+            if (p && p.catch) p.catch(() => {});
+          }
         } catch (_) {}
       }
+
+      function startBackgroundMusic() {
+        if (!soundEnabled) return;
+        syncProgressiveMusic(true);
+      }
       function pauseBackgroundMusic() { try { bgMusic.pause(); } catch (_) {} }
-      function stopBackgroundMusic() { try { bgMusic.pause(); bgMusic.currentTime = 0; } catch (_) {} }
+      function stopBackgroundMusic() {
+        currentTrackIndex = -1;
+        try { bgMusic.pause(); bgMusic.currentTime = 0; } catch (_) {}
+      }
 
       function playSound(freq, dur = 0.08, type = 'triangle', vol = 0.06, endFreq = null) {
         if (!soundEnabled) return;
@@ -483,57 +770,11 @@
           { x: width * 0.68, y: groundY * 0.33, p: 3.1, r: 7 },
           { x: width * 0.87, y: groundY * 0.45, p: 4.5, r: 7.5 }
         ];
-        // Grappes de fleurs de sakura sur des branches en arrière-plan
         sakuraClusters = [
           { bx: width * 0.06, by: groundY * 0.24, dir: 1 },
           { bx: width * 0.94, by: groundY * 0.28, dir: -1 }
         ];
         cachedPhaseIdx = -1;
-      }
-
-      function drawPagodaRoof(cx, baseY, w, h, fill) {
-        ctx.fillStyle = fill;
-        ctx.beginPath();
-        ctx.moveTo(cx - w * 0.56, baseY);
-        ctx.quadraticCurveTo(cx - w * 0.25, baseY - h * 0.85, cx, baseY - h);
-        ctx.quadraticCurveTo(cx + w * 0.25, baseY - h * 0.85, cx + w * 0.56, baseY);
-        ctx.lineTo(cx + w * 0.45, baseY + h * 0.14);
-        ctx.quadraticCurveTo(cx, baseY - h * 0.04, cx - w * 0.45, baseY + h * 0.14);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      function drawSakuraBranch(cluster) {
-        const swayAngle = Math.sin(totalClock * 1.6 + cluster.bx * 0.01) * 0.035;
-        ctx.save();
-        ctx.translate(cluster.bx, cluster.by);
-        ctx.scale(cluster.dir, 1);
-        ctx.rotate(swayAngle);
-
-        // Branche sombre
-        ctx.strokeStyle = '#1b0e29';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(-12, 10);
-        ctx.quadraticCurveTo(42, -4, 96, 18);
-        ctx.moveTo(42, -4);
-        ctx.quadraticCurveTo(68, -24, 92, -16);
-        ctx.stroke();
-
-        // Petits bouquets de fleurs sakura roses / menthe-rose
-        const blossoms = [
-          { x: 24, y: 2, r: 8 }, { x: 42, y: -6, r: 9 }, { x: 64, y: 6, r: 8 },
-          { x: 86, y: 15, r: 7 }, { x: 68, y: -18, r: 8 }, { x: 90, y: -15, r: 7 }
-        ];
-        for (let i = 0; i < blossoms.length; i++) {
-          const b = blossoms[i];
-          const pulse = 1 + Math.sin(totalClock * 2.5 + i) * 0.06;
-          ctx.fillStyle = 'rgba(255, 165, 200, 0.78)';
-          ctx.beginPath(); ctx.arc(b.x, b.y, b.r * pulse, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(255, 220, 235, 0.72)';
-          ctx.beginPath(); ctx.arc(b.x - 2, b.y - 2, b.r * 0.45 * pulse, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.restore();
       }
 
       let cachedDecor = null;
@@ -554,7 +795,6 @@
           }
         };
 
-        // Montagnes lointaines puis collines
         for (let x = 0; x < W; x += 2) {
           const h1 = H * 0.24 + Math.abs(Math.sin(x * 0.035)) * H * 0.14 + Math.sin(x * 0.11) * 3;
           box(x, H - h1, 2, h1, 'rgba(86, 58, 128, 0.42)');
@@ -562,7 +802,6 @@
           box(x, H - h2, 2, h2, '#1f1135');
         }
 
-        // Pagode
         const px = Math.round(W * 0.28), base = H - 7;
         box(px - 15, base, 31, 3, '#3a2556');
         const tiers = [24, 19, 14];
@@ -584,7 +823,6 @@
         box(px - 1, base - 50, 2, 11, '#ffd166');
         for (let i = 0; i < 3; i++) box(px - 3, base - 47 + i * 3, 6, 1, '#ffd166');
 
-        // Maisons du village
         for (let x = 2; x < W; x += 26 + Math.floor(rnd() * 14)) {
           const w = 16 + Math.floor(rnd() * 8), h = 6 + Math.floor(rnd() * 4);
           box(x, H - h, w, h, '#150a26');
@@ -593,7 +831,6 @@
           box(x + w - 5, H - h + 2, 2, 3, '#ffd166');
         }
 
-        // Deux grands sakura
         const k = Math.max(0.65, Math.min(1.2, Math.min(W / 130, H / 150)));
         const tree = (tx, dir) => {
           for (let i = 0; i < 40 * k; i++) {
@@ -629,7 +866,6 @@
         ctx.fillStyle = cachedSkyGrad;
         ctx.fillRect(0, 0, width, groundY);
 
-        // Étoiles
         if (phase.starAlpha > 0.08) {
           for (let i = 0; i < stars.length; i++) {
             const s = stars[i];
@@ -639,7 +875,6 @@
           }
         }
 
-        // Étoile filante
         if (shootingStar && !phase.isDay) {
           ctx.strokeStyle = `rgba(152,245,160,${shootingStar.a.toFixed(2)})`;
           ctx.lineWidth = 2;
@@ -649,7 +884,6 @@
           ctx.stroke();
         }
 
-        // Lune / Soleil
         const orbX = width * 0.78;
         const orbY = Math.max(66, groundY * 0.22);
         ctx.fillStyle = phase.glow;
@@ -662,7 +896,6 @@
           ctx.beginPath(); ctx.arc(orbX + 8, orbY + 6, 3.2, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Nuages légers qui dérivent
         ctx.fillStyle = phase.isDay ? 'rgba(244, 247, 245, 0.10)' : 'rgba(152, 245, 160, 0.05)';
         for (let i = 0; i < clouds.length; i++) {
           const cl = clouds[i];
@@ -671,15 +904,15 @@
           ctx.fill();
         }
 
-        // Décor pixel art (dessiné une seule fois puis réutilisé)
         const decorKey = width + 'x' + groundY;
         if (decorKey !== cachedDecorKey) { cachedDecor = buildDecor(); cachedDecorKey = decorKey; }
-        const smooth = ctx.imageSmoothingEnabled;
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(cachedDecor, 0, groundY - cachedDecor.height * 4, cachedDecor.width * 4, cachedDecor.height * 4);
-        ctx.imageSmoothingEnabled = smooth;
+        if (cachedDecor) {
+          const smooth = ctx.imageSmoothingEnabled;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(cachedDecor, 0, groundY - cachedDecor.height * 4, cachedDecor.width * 4, cachedDecor.height * 4);
+          ctx.imageSmoothingEnabled = smooth;
+        }
 
-        // Lanternes flottantes animées
         for (let i = 0; i < lanterns.length; i++) {
           const l = lanterns[i];
           const ly = l.y + Math.sin(totalClock * 1.6 + l.p) * 8;
@@ -690,7 +923,6 @@
           ctx.fillRect(lx - l.r * 0.6, ly - l.r * 0.8, l.r * 1.2, l.r * 1.6);
         }
 
-        // Pétales de sakura animés (rotation + dérive)
         ctx.fillStyle = `rgba(255, 185, 212, ${phase.petalAlpha})`;
         for (let i = 0; i < petals.length; i++) {
           const pt = petals[i];
@@ -701,7 +933,6 @@
           ctx.restore();
         }
 
-        // Sol de jeu
         ctx.fillStyle = '#07030d';
         ctx.fillRect(0, groundY, width, height - groundY);
         ctx.fillStyle = '#98f5a0';
@@ -724,6 +955,8 @@
         speed: 405,
         facing: 1,
         grounded: true,
+        wasGrounded: true,
+        landAt: -1,
         jumpsLeft: 2,
         maxJumps: 2,
         lives: 3,
@@ -772,6 +1005,8 @@
         player.vx = 0; player.vy = 0;
         player.facing = 1;
         player.grounded = true;
+        player.wasGrounded = true;
+        player.landAt = -1;
         player.jumpsLeft = player.maxJumps;
         player.lives = player.maxLives;
         player.scarf = [];
@@ -781,7 +1016,7 @@
       }
 
       function updateLivesHUD() { livesDisplay.textContent = player.lives > 0 ? '❤️'.repeat(player.lives) : '🖤'; }
-      function updateJumpsHUD() { jumpsDisplay.textContent = 'Sauts: ' + '●'.repeat(player.jumpsLeft) + '○'.repeat(player.maxJumps - player.jumpsLeft); }
+      function updateJumpsHUD() { jumpsDisplay.textContent = `${t('jumps')}: ` + '●'.repeat(player.jumpsLeft) + '○'.repeat(player.maxJumps - player.jumpsLeft); }
 
       function drawAfterimages() {
         for (let i = 0; i < afterimages.length; i++) {
@@ -832,7 +1067,6 @@
         const pxSize = 2;
         const spriteW = NINJA_SPRITE[0].length * pxSize;
         const spriteH = NINJA_SPRITE.length * pxSize;
-        // Animation : respiration, course, saut, chute, atterrissage
         const running = player.grounded && Math.abs(player.vx) > 20;
         if (player.grounded && player.wasGrounded === false) player.landAt = totalClock;
         player.wasGrounded = player.grounded;
@@ -1001,7 +1235,7 @@
         floatingTexts.push({ x, y, text, color, l: 0.9 });
       }
 
-      // --- PROJECTILES (DIFFICULTÉ REHAUSSÉE) & BONUS ---
+      // --- PROJECTILES & BONUS ---
       function spawnProjectile() {
         if (projectiles.length >= LIMITS.projectiles) return;
         const isKunai = Math.random() < 0.45;
@@ -1031,13 +1265,8 @@
       let shieldsTaken = 0;
 
       // --- PIÈCES & BOUTIQUE ---
-      const SHOP_ITEMS = [
-        { id: 'shield', icon: '🛡️', name: 'Bouclier', desc: '+0,4 s de protection après un blocage' },
-        { id: 'slow',   icon: '⏳', name: 'Ralenti',  desc: '+0,8 s de durée' },
-        { id: 'double', icon: '⭐', name: 'Score x2', desc: '+1,2 s de durée' },
-        { id: 'magnet', icon: '🧲', name: 'Aimant',   desc: '+1,2 s de durée' },
-        { id: 'blade',  icon: '⚔️', name: 'Lames',    desc: '+0,5 s de durée' }
-      ];
+      const SHOP_IDS = ['shield', 'slow', 'double', 'magnet', 'blade'];
+      const SHOP_ICONS = { shield: '🛡️', slow: '⏳', double: '⭐', magnet: '🧲', blade: '⚔️' };
       const SHOP_COSTS = [20, 50, 100, 180, 300];
       const levels = { shield: 0, slow: 0, double: 0, magnet: 0, blade: 0 };
       let wallet = 0;
@@ -1060,15 +1289,16 @@
 
       function renderShop() {
         document.getElementById('shopCoins').textContent = wallet;
-        document.getElementById('shopList').innerHTML = SHOP_ITEMS.map(it => {
-          const lv = levels[it.id], cost = SHOP_COSTS[lv];
+        const trItems = (I18N[currentLang] && I18N[currentLang].shopItems) || I18N.fr.shopItems;
+        document.getElementById('shopList').innerHTML = SHOP_IDS.map(id => {
+          const lv = levels[id], cost = SHOP_COSTS[lv];
+          const info = trItems[id] || I18N.fr.shopItems[id];
           const btn = lv >= 5 ? '<span class="lb-score">MAX</span>'
-            : `<button class="btn btn-sm" data-buy="${it.id}" ${wallet < cost ? 'disabled' : ''}>🪙 ${cost}</button>`;
-          return `<li class="leaderboard-item"><div><div class="lb-name">${it.icon} ${it.name}</div><div class="lb-score">${'■'.repeat(lv)}${'□'.repeat(5 - lv)}</div><div class="result-label">${it.desc}</div></div>${btn}</li>`;
+            : `<button class="btn btn-sm" data-buy="${id}" ${wallet < cost ? 'disabled' : ''}>🪙 ${cost}</button>`;
+          return `<li class="leaderboard-item"><div><div class="lb-name">${SHOP_ICONS[id]} ${info.name}</div><div class="lb-score">${'■'.repeat(lv)}${'□'.repeat(5 - lv)}</div><div class="result-label">${info.desc}</div></div>${btn}</li>`;
         }).join('');
       }
 
-      const shopScreen = document.getElementById('shopScreen');
       function openShop() { renderShop(); shopScreen.classList.remove('hidden'); }
       document.getElementById('openShopBtn').addEventListener('click', openShop);
       document.getElementById('goShopBtn').addEventListener('click', openShop);
@@ -1139,16 +1369,16 @@
         if (pw.type === 'shield') {
           buffs.shield = true;
           shieldsTaken += 1;
-          addFloatingText(pw.x, pw.y, 'BOUCLIER !', pw.color);
+          addFloatingText(pw.x, pw.y, t('txtShield'), pw.color);
         } else if (pw.type === 'slow') {
           buffs.slow = 4.5 + levels.slow * 0.8;
-          addFloatingText(pw.x, pw.y, 'RALENTI !', pw.color);
+          addFloatingText(pw.x, pw.y, t('txtSlow'), pw.color);
         } else if (pw.type === 'double') {
           buffs.double = 6 + levels.double * 1.2;
-          addFloatingText(pw.x, pw.y, 'SCORE x2 !', pw.color);
+          addFloatingText(pw.x, pw.y, t('txtDouble'), pw.color);
         } else if (pw.type === 'magnet') {
           buffs.magnet = 6.5 + levels.magnet * 1.2;
-          addFloatingText(pw.x, pw.y, 'AIMANT !', pw.color);
+          addFloatingText(pw.x, pw.y, t('txtMagnet'), pw.color);
         } else if (pw.type === 'blade') {
           buffs.blade = 2.5 + levels.blade * 0.5;
           for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -1157,19 +1387,67 @@
           }
           projectiles = [];
           addRing(player.x, player.y - 24, '#ff595e');
-          addFloatingText(pw.x, pw.y, 'VAGUE !', pw.color);
+          addFloatingText(pw.x, pw.y, t('txtBlade'), pw.color);
         } else if (pw.type === 'heal') {
           if (player.lives < player.maxLives) {
             player.lives += 1;
             updateLivesHUD();
-            addFloatingText(pw.x, pw.y, '+1 VIE !', pw.color);
+            addFloatingText(pw.x, pw.y, t('txtHeal'), pw.color);
           } else {
             dodgedCount += 5;
-            addFloatingText(pw.x, pw.y, '+5 ESQUIVES !', pw.color);
+            addFloatingText(pw.x, pw.y, t('txtBonusDodge'), pw.color);
           }
         }
         updateBuffsHUD();
       }
+
+      // --- TRADUCTION GLOBALE ---
+      function applyLanguage(lang) {
+        currentLang = I18N[lang] ? lang : 'fr';
+        try { localStorage.setItem('ninjaEsquiveLang', currentLang); } catch (_) {}
+        document.documentElement.lang = t('docLang');
+        langSelectStart.value = currentLang;
+        langSelectPause.value = currentLang;
+
+        document.getElementById('loaderText').textContent = t('loader');
+        document.getElementById('hudTimeLabel').textContent = t('time');
+        document.getElementById('hudDodgeLabel').textContent = t('dodges');
+        badgeShieldText.textContent = t('shield');
+        document.getElementById('shopCoinsLabel').textContent = t('coinsWord');
+        storyBanner.textContent = t('story');
+        jumpBtn.textContent = t('jumpBtn');
+        doubleJumpBtn.textContent = t('doubleJumpBtn');
+        document.getElementById('startSubtitle').textContent = t('startSub');
+        document.getElementById('startInstructions').innerHTML = t('instructions');
+        document.getElementById('langLabelStart').textContent = t('langLabel');
+        document.getElementById('langLabelPause').textContent = t('langLabel');
+        startBtn.textContent = t('play');
+        openLeaderboardBtn.textContent = t('top10');
+        goLeaderboardBtn.textContent = t('top10');
+        document.getElementById('openShopBtn').textContent = t('shop');
+        document.getElementById('goShopBtn').textContent = t('shop');
+        document.getElementById('shopTitle').innerHTML = t('shopTitle');
+        closeLbBtn.textContent = t('close');
+        document.getElementById('closeShopBtn').textContent = t('close');
+        refreshLbBtn.textContent = t('refresh');
+        document.getElementById('pauseTitle').innerHTML = t('pauseTitle');
+        document.getElementById('pauseSubtitle').textContent = t('pauseSub');
+        resumeBtn.textContent = t('resume');
+        pauseRestartBtn.textContent = t('restart');
+        restartBtn.textContent = t('replay');
+        document.getElementById('resTimeLabel').textContent = t('time');
+        document.getElementById('resDodgeLabel').textContent = t('dodges');
+        document.getElementById('bestTimeLabel').textContent = t('bestTime');
+        document.getElementById('bestDodgeLabel').textContent = t('bestDodges');
+        document.getElementById('submitLabel').textContent = t('submitLabel');
+        pseudoInput.placeholder = t('pseudoPlaceholder');
+        submitScoreBtn.textContent = t('send');
+        updateJumpsHUD();
+        if (!shopScreen.classList.contains('hidden')) renderShop();
+      }
+
+      langSelectStart.addEventListener('change', (e) => applyLanguage(e.target.value));
+      langSelectPause.addEventListener('change', (e) => applyLanguage(e.target.value));
 
       // --- ÉTATS DU JEU ---
       function startGame() {
@@ -1179,6 +1457,7 @@
         sessionId += 1; clearManagedTimers(); const activeSession = sessionId;
         gameState = 'playing';
         survivalTime = 0; dodgedCount = 0; invulnTimer = 0; hitFlash = 0; screenShake = 0;
+        currentTrackIndex = -1;
         spawnTimer = 0.55; powerupTimer = 5.2;
         projectiles = []; powerups = []; particles = []; rings = []; floatingTexts = []; afterimages = [];
         keys.left = false; keys.right = false; resetJoystick();
@@ -1237,7 +1516,6 @@
       function update(dt) {
         totalClock += dt;
 
-        // Nuages & pétales sakura animés
         for (let i = 0; i < clouds.length; i++) {
           const cl = clouds[i];
           cl.x += cl.sp * dt;
@@ -1294,6 +1572,9 @@
         timeDisplay.textContent = `${survivalTime.toFixed(1)}s`;
         dodgeDisplay.textContent = dodgedCount;
 
+        syncProgressiveMusic(false);
+        updateCoins(dt);
+
         if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
         if (buffs.slow > 0) buffs.slow = Math.max(0, buffs.slow - dt);
         if (buffs.double > 0) buffs.double = Math.max(0, buffs.double - dt);
@@ -1339,19 +1620,15 @@
           cur.y += (prev.y + Math.sin(totalClock * 12 + i) * 2 - cur.y) * Math.min(1, dt * 16);
         }
 
-        // Cadence d'apparition plus soutenue et montée plus rapide
         const spawnInterval = Math.max(0.20, 0.68 - survivalTime * 0.011);
         spawnTimer -= dt;
         if (spawnTimer <= 0) {
           spawnProjectile();
-          // Après 18s, petite chance d'avoir un 2e projectile décalé pour garder du rythme
           if (survivalTime > 18 && Math.random() < Math.min(0.45, (survivalTime - 18) * 0.01)) {
             spawnProjectile();
           }
           spawnTimer = spawnInterval;
         }
-
-        updateCoins(dt);
 
         powerupTimer -= dt;
         if (powerupTimer <= 0) { spawnPowerup(); powerupTimer = 6.5 + Math.random() * 4.5; }
@@ -1379,10 +1656,10 @@
             projectiles.splice(i, 1);
             if (buffs.shield) {
               buffs.shield = false;
-              invulnTimer = Math.max(invulnTimer, levels.shield * 0.4);
+              invulnTimer = Math.max(invulnTimer, 0.4 + levels.shield * 0.4);
               updateBuffsHUD();
               addRing(player.x, player.y - 24, '#98f5a0');
-              addFloatingText(player.x, player.y - 50, 'BLOQUÉ !', '#98f5a0');
+              addFloatingText(player.x, player.y - 50, t('txtBlocked'), '#98f5a0');
               playSound(420, 0.12, 'triangle', 0.06, 220);
             } else if (invulnTimer <= 0) {
               player.lives -= 1;
@@ -1391,7 +1668,7 @@
               screenShake = 10;
               invulnTimer = 2;
               playSound(210, 0.18, 'sawtooth', 0.06, 95);
-              addFloatingText(player.x, player.y - 50, '-1 VIE', '#ff595e');
+              addFloatingText(player.x, player.y - 50, t('txtHit'), '#ff595e');
               if (player.lives <= 0) { triggerGameOver(); return; }
             }
             continue;
@@ -1501,21 +1778,15 @@
       }
 
       async function loadLeaderboard() {
-        leaderboardList.innerHTML = '<li class="lb-message">Chargement du classement...</li>';
+        leaderboardList.innerHTML = `<li class="lb-message">${t('lbLoading')}</li>`;
         try {
           const res = await fetch(FIREBASE_URL);
           const data = await res.json();
           const entries = data ? Object.values(data).filter(e => e && typeof e.score === 'number') : [];
           entries.sort((a, b) => b.score - a.score);
-          const seen = new Set();
-          const top10 = entries.filter(e => {
-            const key = String(e.name || 'Ninja').trim().toLowerCase();
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return true;
-          }).slice(0, 10);
+          const top10 = entries.slice(0, 10);
           if (top10.length === 0) {
-            leaderboardList.innerHTML = '<li class="lb-message">Aucun score enregistré. Sois le premier !</li>';
+            leaderboardList.innerHTML = `<li class="lb-message">${t('lbEmpty')}</li>`;
             return;
           }
           leaderboardList.innerHTML = top10.map((entry, idx) => {
@@ -1524,7 +1795,7 @@
             return `<li class="leaderboard-item ${cls}"><div class="lb-left"><span class="lb-rank">${idx + 1}</span><span class="lb-name">${safeName}</span></div><span class="lb-score">${Number(entry.score).toFixed(1)}s</span></li>`;
           }).join('');
         } catch (_) {
-          leaderboardList.innerHTML = '<li class="lb-message">Impossible de charger le classement.</li>';
+          leaderboardList.innerHTML = `<li class="lb-message">${t('lbError')}</li>`;
         }
       }
 
@@ -1532,37 +1803,25 @@
         if (scoreSubmittedThisRound) return;
         const name = pseudoInput.value.trim().slice(0, 12);
         if (!name) {
-          submitStatus.textContent = 'Entre un pseudo d’abord !';
+          submitStatus.textContent = t('enterPseudo');
           submitStatus.className = 'error';
           return;
         }
         submitScoreBtn.disabled = true;
-        submitStatus.textContent = 'Envoi...';
+        submitStatus.textContent = t('sending');
         submitStatus.className = '';
         try {
-          const score = Number(lastRoundScore.toFixed(1));
-          const data = await (await fetch(FIREBASE_URL)).json();
-          const mine = Object.entries(data || {}).filter(([, e]) => e && String(e.name).trim().toLowerCase() === name.toLowerCase());
-          const best = mine.reduce((m, [, e]) => Math.max(m, Number(e.score) || 0), 0);
-          if (mine.length && best >= score) {
-            scoreSubmittedThisRound = true;
-            submitStatus.textContent = `Ton record reste ${best.toFixed(1)}s.`;
-            return;
-          }
           const res = await fetch(FIREBASE_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, score, ts: Date.now() })
+            body: JSON.stringify({ name, score: Number(lastRoundScore.toFixed(1)), ts: Date.now() })
           });
           if (!res.ok) throw new Error();
-          for (const [key] of mine) {
-            try { await fetch(FIREBASE_URL.replace('.json', `/${key}.json`), { method: 'DELETE' }); } catch (_) {}
-          }
           scoreSubmittedThisRound = true;
-          submitStatus.textContent = 'Nouveau record envoyé !';
+          submitStatus.textContent = t('sentOk');
         } catch (_) {
           submitScoreBtn.disabled = false;
-          submitStatus.textContent = 'Erreur réseau, réessaie.';
+          submitStatus.textContent = t('sendErr');
           submitStatus.className = 'error';
         }
       }
@@ -1595,6 +1854,7 @@
         if (player.y > groundY) player.y = groundY;
         player.x = Math.max(22, Math.min(width - 22, player.x));
         cachedPhaseIdx = -1;
+        cachedDecorKey = '';
       }
 
       function render() {
@@ -1603,8 +1863,8 @@
           ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
         }
         drawBackground();
-        drawCoins();
         drawPowerups();
+        drawCoins();
         drawProjectiles();
         if (gameState !== 'gameover') {
           drawAfterimages();
@@ -1634,21 +1894,24 @@
         requestAnimationFrame(loop);
       }
 
+      function hideLoader() {
+        const loader = document.getElementById('loader');
+        if (!loader || loader.classList.contains('done')) return;
+        loader.classList.add('done');
+        setTimeout(() => { try { loader.remove(); } catch (_) {} }, 450);
+      }
+
+      applyLanguage(currentLang);
       window.addEventListener('resize', () => { resize(); initScenery(); });
       resize();
       initScenery();
       initPlayer();
       lastTime = performance.now();
       requestAnimationFrame(loop);
+      setTimeout(hideLoader, 750);
+      window.addEventListener('load', () => setTimeout(hideLoader, 250));
     })();
   </script>
-  <script>
-    setTimeout(() => {
-      const el = document.getElementById('loader');
-      if (!el) return;
-      el.classList.add('done');
-      setTimeout(() => el.remove(), 450);
-    }, 700);
-  </script>
- <script data-goatcounter="https://lightgabon.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></body></body>
+  <script data-goatcounter="https://lightgabon.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
 </html>
